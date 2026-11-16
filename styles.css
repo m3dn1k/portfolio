@@ -2643,7 +2643,7 @@ a {
 
 .try-field,
 .try-in {
-  background: #fff;
+  background: #c8d0db;
   border: 1px solid rgb(26 33 41 / 0.1);
   border-radius: 14px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -2675,7 +2675,7 @@ a {
 }
 
 .try textarea::placeholder {
-  color: #8a94a0;
+  color: var(--muted);
 }
 
 .try-field.is-no-speech textarea {
@@ -2754,7 +2754,7 @@ a {
 }
 
 .try-fl-contact .try-in {
-  border-color: rgb(26 33 41 / 0.2);
+  border-color: rgb(26 33 41 / 0.18);
 }
 
 .try-fl-contact > span {
@@ -2899,5 +2899,105 @@ a {
   .try-in,
   .try-submit {
     transition: none;
+  }
+}
+
+/* "С чем обычно приходят": before -> after as tiles in a quieter grey than the form fields */
+.try-kit {
+  display: flex;
+  flex-direction: column;
+}
+
+.try-kit h3 {
+  margin: 0 0 var(--s-2);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.try-kit-cols {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 0 var(--s-3);
+  grid-template-columns: none;
+}
+
+.try-kit-cols span {
+  padding: 2px var(--s-2);
+  border-radius: var(--pill);
+  background: var(--bg-2);
+  border: 1px solid rgb(26 33 41 / 0.08);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.try-kit-cols span + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.try-kit ul {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--s-2);
+}
+
+.try-kit li,
+.try-kit li:last-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid rgb(26 33 41 / 0.06);
+  border-radius: 14px;
+  background: var(--bg-2);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.try-kit li:hover {
+  border-color: rgb(26 33 41 / 0.22);
+  box-shadow: 0 6px 16px rgb(26 33 41 / 0.08);
+  transform: translateY(-1px);
+}
+
+.try-hit-p {
+  font-size: 0.9rem;
+}
+
+.try-hit-s {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  font-size: 1rem;
+}
+
+.try-hit-s::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.3em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 11h10.2l-4.6-4.6L12 5l7 7-7 7-1.4-1.4 4.6-4.6H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 11h10.2l-4.6-4.6L12 5l7 7-7 7-1.4-1.4 4.6-4.6H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (max-width: 767px) {
+  .try-kit ul {
+    grid-auto-rows: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .try-kit li {
+    transition: none;
+  }
+
+  .try-kit li:hover {
+    transform: none;
   }
 }
