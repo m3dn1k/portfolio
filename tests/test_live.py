@@ -80,10 +80,11 @@ def check_http() -> None:
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/api/hit" % httpd.server_address[1]
 
-    def hit(k, ua, ctype="application/json", ip=None):
+    def hit(k, ua, ctype="application/json", ip=None, extra=None):
         h = {"User-Agent": ua, "Content-Type": ctype}
         if ip:
-            h["X-Real-IP"] = ip
+            h["X-Forwarded-For"] = ip  # what Caddy sends: the real remote address
+        h.update(extra or {})
         req = urllib.request.Request(url, data=json.dumps({"k": k}).encode(), headers=h, method="POST")
         with urllib.request.urlopen(req, timeout=5) as r:
             return json.loads(r.read())
@@ -95,6 +96,15 @@ def check_http() -> None:
         assert hit("visits", "HeadlessChrome/156", ip="8.8.8.8")["visits"] == 2
         assert hit("visits", "curl/8.5.0", ip="8.8.8.8")["visits"] == 2
         assert hit("visits", CHROME, ctype="text/plain", ip="7.7.7.7")["visits"] == 2
+        # spoofed headers must not bypass the 30-minute dedupe
+        assert hit("visits", CHROME, ip="9.9.9.9", extra={"X-Real-IP": "1.1.1.1"})["visits"] == 2
+        assert hit("visits", CHROME, extra={"X-Real-IP": "2.2.2.2", "X-Forwarded-For": "3.3.3.3, 9.9.9.9"})["visits"] == 2
+        assert hit("visits", CHROME, extra={"X-Forwarded-For": "4.4.4.4,5.5.5.5 , 9.9.9.9"})["visits"] == 2
+        # no proxy header: falls back to the socket address (127.0.0.1 here), X-Real-IP ignored
+        assert hit("visits", CHROME, extra={"X-Real-IP": "6.6.6.6"})["visits"] == 3
+        assert hit("visits", CHROME, extra={"X-Real-IP": "6.6.6.7"})["visits"] == 3
+        # a genuinely new remote address still counts
+        assert hit("visits", CHROME, ip="10.0.0.1")["visits"] == 4
         assert hit("wink", CHROME)["wink"] == 1
         assert hit("wink", CHROME)["wink"] == 2  # winks are not deduped
         assert hit("wink", "Googlebot/2.1")["wink"] == 2

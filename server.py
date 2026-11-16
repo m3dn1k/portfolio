@@ -146,11 +146,11 @@ class Handler(SimpleHTTPRequestHandler):
         self._json(200, bump(key))
 
     def client_ip(self) -> str:
-        real = (self.headers.get("X-Real-IP") or "").strip()
-        if real:
-            return real
-        fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        return fwd or self.client_address[0]
+        # Caddy writes the real remote address as the last X-Forwarded-For entry;
+        # anything before it (and X-Real-IP) can be sent by the client and is ignored.
+        hops = [h.strip() for h in ",".join(self.headers.get_all("X-Forwarded-For") or []).split(",")]
+        hops = [h for h in hops if h]
+        return hops[-1] if hops else self.client_address[0]
 
 
 def api_lead(raw: str) -> tuple[int, dict]:
