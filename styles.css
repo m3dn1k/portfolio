@@ -2554,3 +2554,83 @@ a {
     gap: var(--s-2);
   }
 }
+
+/* --- language switch: header never reflows --- */
+.i18n-stable {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+
+.i18n-stable > span {
+  grid-area: 1 / 1;
+}
+
+.i18n-stable > .i18n-ghost {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* the active language is bold; reserve bold width for every button */
+.langs button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.langs button::after {
+  content: attr(data-lang);
+  text-transform: uppercase;
+  font-weight: 700;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
+.langs button[data-lang="zh"]::after {
+  content: "中文";
+}
+
+/* --- Chinese: CJK fallback fonts, no Latin tracking, proper line breaks --- */
+[data-lang="zh"] {
+  --font: "Manrope Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+}
+
+[data-lang="zh"] body {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+[data-lang="zh"] .hero h1,
+[data-lang="zh"] .hero .hi,
+[data-lang="zh"] .hero .who,
+[data-lang="zh"] .vibe-hook,
+[data-lang="zh"] .case-copy h3,
+[data-lang="zh"] .try h2,
+[data-lang="zh"] .live-kicker {
+  letter-spacing: 0;
+}
+
+/* the tagline starts on its own line in every language (no dangling "I" in EN) */
+.hero .who-rest {
+  display: block;
+}
+
+/* ZH: keep the tagline phrase whole instead of splitting 帮|助 */
+[data-lang="zh"] .hero .who-rest {
+  word-break: keep-all;
+}
+
+[data-lang="zh"] .hero .who-rest {
+  display: inline;
+}
+
+/* ZH phones: size the headline so each phrase fits one line */
+@media (max-width: 767px) {
+  [data-lang="zh"] .hero h1 {
+    font-size: min(1.62rem, 6.6vw);
+  }
+}

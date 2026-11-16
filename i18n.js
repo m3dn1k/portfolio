@@ -8,7 +8,7 @@ var I18N = {
     whoName: "Илья Медников,",
     whoRest: " избавляю бизнес от рутины.",
     vibe: "Смэтчимся с теми, кто тонет в рутине. Звезды говорят, что наибольшая совместимость с малым или средним бизнесом. Зачастую решение сводится к ТГ-боту / скрипту / локальной LLM.",
-    vibeLast: "Можно звать Илюхой, в команду, в штат, на проект или попить пива.",
+    vibeLast: "Можно звать Илюхой, в команду, в штат или на проект.",
     fact1a: "В автоматизации с",
     fact1b: "2025",
     fact2a: "Сижу за ноутом где-то в",
@@ -90,7 +90,6 @@ var I18N = {
     vibeChip2: "в команду",
     vibeChip3: "в штат",
     vibeChip4: "на проект",
-    vibeChip5: "попить пива",
     case1a: "Разработал диагностический модуль двух версий: desktop и portable.",
     case1b: "Полный анализ рабочего места за 2 минуты + генерация отчетов и документа на подпись с клиентом",
     case2a: "Настроил агентов для поиска работы",
@@ -119,7 +118,7 @@ var I18N = {
     whoName: "Ilya Mednikov,",
     whoRest: " I take routine work off businesses' hands.",
     vibe: "Looking to match with people buried in routine work. The stars say the best fit is a small or mid-size business. Usually it comes down to a Telegram bot, a script, or a local model.",
-    vibeLast: "You can call me Ilyukha: a team, a staff role, a project, or just a beer.",
+    vibeLast: "You can call me Ilyukha: a team, a staff role, or a project.",
     fact1a: "In automation since",
     fact1b: "2025",
     fact2a: "On a laptop somewhere in",
@@ -201,7 +200,6 @@ var I18N = {
     vibeChip2: "a team",
     vibeChip3: "a staff role",
     vibeChip4: "a project",
-    vibeChip5: "just a beer",
     case1a: "I built a diagnostic module in two versions: desktop and portable.",
     case1b: "Full workstation analysis in 2 minutes + report generation and a document for the client to sign",
     case2a: "I set up job-search agents",
@@ -230,7 +228,7 @@ var I18N = {
     whoName: "伊利亚·梅德尼科夫",
     whoRest: "，帮助企业摆脱日常琐事。",
     vibe: "希望与深陷日常琐事的人合作。就匹配度而言，中小企业最为合适。多数情况下，解决方案是 Telegram 机器人、脚本或本地模型。",
-    vibeLast: "可以称我伊柳哈。欢迎团队合作、全职加入、项目合作，亦可一同小酌。",
+    vibeLast: "可以称我伊柳哈。欢迎团队合作、全职加入、项目合作。",
     fact1a: "做自动化，自从",
     fact1b: "2025",
     fact2a: "坐在笔记本前，人在",
@@ -312,7 +310,6 @@ var I18N = {
     vibeChip2: "团队合作",
     vibeChip3: "全职加入",
     vibeChip4: "项目合作",
-    vibeChip5: "一同小酌",
     case1a: "我开发了两套诊断模块：桌面版与便携版。",
     case1b: "可在两分钟内完成工位全面分析，并生成报告及供客户签署的文件",
     case2a: "我搭建了一套求职智能体",
@@ -347,6 +344,31 @@ function readLang() {
   } catch (e) {}
   var raw = fromUrl || fromStore || "ru";
   return LANGS.indexOf(raw) >= 0 ? raw : "ru";
+}
+
+// Elements marked data-i18n-stable reserve the width of their longest translation,
+// so switching languages never resizes them or shifts their neighbours.
+function stabilize() {
+  document.querySelectorAll("[data-i18n-stable][data-i18n]").forEach(function (el) {
+    var key = el.getAttribute("data-i18n");
+    var cur = document.createElement("span");
+    cur.className = "i18n-cur";
+    cur.setAttribute("data-i18n", key);
+    cur.textContent = el.textContent;
+    el.removeAttribute("data-i18n");
+    el.textContent = "";
+    el.classList.add("i18n-stable");
+    el.appendChild(cur);
+    LANGS.forEach(function (l) {
+      if (!I18N[l] || I18N[l][key] == null) return;
+      var ghost = document.createElement("span");
+      ghost.className = "i18n-ghost";
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.lang = l === "zh" ? "zh-CN" : l;
+      ghost.textContent = I18N[l][key];
+      el.appendChild(ghost);
+    });
+  });
 }
 
 function applyLang(lang) {
@@ -385,6 +407,7 @@ function applyLang(lang) {
   } catch (e) {}
 }
 
+stabilize();
 applyLang(readLang());
 
 document.getElementById("lang-switch").addEventListener("click", function (e) {
