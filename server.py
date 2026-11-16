@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +17,36 @@ ROOT = Path(__file__).resolve().parent
 STATS = lead.DATA / "stats.json"
 KEYS = ("visits", "invite", "project", "wink")
 _lock = threading.Lock()
+
+# Automated clients never move the public counters.
+BOT_UA = re.compile(
+    r"bot|crawl|spider|slurp|headless|phantomjs|puppeteer|playwright|selenium|webdriver|"
+    r"lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|"
+    r"curl|wget|httpie|python|aiohttp|httpx|go-http-client|okhttp|java/|libwww|node-fetch|axios|"
+    r"scrapy|postman|insomnia|facebookexternalhit|embedly",
+    re.I,
+)
+VISIT_TTL = 30 * 60  # one visit per IP+UA per 30 minutes
+_seen: dict[tuple[str, str], float] = {}
+
+
+def is_bot(ua: str | None) -> bool:
+    ua = (ua or "").strip()
+    return not ua or bool(BOT_UA.search(ua)) or not ua.startswith("Mozilla/")
+
+
+def fresh_visit(ip: str, ua: str, now: float | None = None) -> bool:
+    """True for the first visit from this IP+UA within VISIT_TTL."""
+    now = time.time() if now is None else now
+    with _lock:
+        for k, t in list(_seen.items()):
+            if now - t >= VISIT_TTL:
+                del _seen[k]
+        key = (ip, ua)
+        if key in _seen:
+            return False
+        _seen[key] = now
+        return True
 lead.load_dotenv()
 
 
@@ -98,10 +130,27 @@ class Handler(SimpleHTTPRequestHandler):
         except json.JSONDecodeError:
             self._json(400, {"error": "bad json"})
             return
-        try:
-            self._json(200, bump(key))
-        except ValueError:
+        if key not in KEYS:
             self._json(400, {"error": "bad key"})
+            return
+        ua = self.headers.get("User-Agent") or ""
+        # live.js always sends JSON from the page itself; a bare POST is not a browser visit
+        browser = "application/json" in (self.headers.get("Content-Type") or "")
+        counted = browser and not is_bot(ua)
+        if counted and key == "visits":
+            counted = fresh_visit(self.client_ip(), ua)
+        if not counted:
+            with _lock:
+                self._json(200, load())
+            return
+        self._json(200, bump(key))
+
+    def client_ip(self) -> str:
+        real = (self.headers.get("X-Real-IP") or "").strip()
+        if real:
+            return real
+        fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return fwd or self.client_address[0]
 
 
 def api_lead(raw: str) -> tuple[int, dict]:

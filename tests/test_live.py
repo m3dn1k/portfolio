@@ -27,8 +27,85 @@ def main() -> int:
         pass
     on_disk = json.loads(server.STATS.read_text(encoding="utf-8"))
     assert on_disk["wink"] == 2
+    check_bots()
+    check_dedupe()
+    check_http()
     print("ok")
     return 0
+
+
+CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
+TG_ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.4.2"
+
+
+def check_bots() -> None:
+    for ua in (CHROME, SAFARI, TG_ANDROID):
+        assert not server.is_bot(ua), ua
+    for ua in (
+        "",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+        "Mozilla/5.0 (compatible; YandexBot/3.0)",
+        "TelegramBot (like TwitterBot)",
+        "curl/8.5.0",
+        "python-requests/2.32",
+        "Python-urllib/3.12",
+        "Wget/1.21",
+        "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36 Chrome-Lighthouse",
+        "Mozilla/5.0 Playwright/1.49",
+        "Some spider 1.0",
+    ):
+        assert server.is_bot(ua), ua
+
+
+def check_dedupe() -> None:
+    server._seen.clear()
+    assert server.fresh_visit("1.2.3.4", CHROME, now=1000)
+    assert not server.fresh_visit("1.2.3.4", CHROME, now=1000 + 60)
+    assert server.fresh_visit("1.2.3.4", SAFARI, now=1000 + 60)
+    assert server.fresh_visit("5.6.7.8", CHROME, now=1000 + 60)
+    assert server.fresh_visit("1.2.3.4", CHROME, now=1000 + server.VISIT_TTL + 1)
+    server._seen.clear()
+
+
+def check_http() -> None:
+    import threading
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    server.STATS = Path(tempfile.mkdtemp()) / "stats.json"
+    server._seen.clear()
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = "http://127.0.0.1:%d/api/hit" % httpd.server_address[1]
+
+    def hit(k, ua, ctype="application/json", ip=None):
+        h = {"User-Agent": ua, "Content-Type": ctype}
+        if ip:
+            h["X-Real-IP"] = ip
+        req = urllib.request.Request(url, data=json.dumps({"k": k}).encode(), headers=h, method="POST")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read())
+
+    try:
+        assert hit("visits", CHROME, ip="9.9.9.9")["visits"] == 1
+        assert hit("visits", CHROME, ip="9.9.9.9")["visits"] == 1  # same IP+UA within 30 min
+        assert hit("visits", SAFARI, ip="9.9.9.9")["visits"] == 2
+        assert hit("visits", "HeadlessChrome/156", ip="8.8.8.8")["visits"] == 2
+        assert hit("visits", "curl/8.5.0", ip="8.8.8.8")["visits"] == 2
+        assert hit("visits", CHROME, ctype="text/plain", ip="7.7.7.7")["visits"] == 2
+        assert hit("wink", CHROME)["wink"] == 1
+        assert hit("wink", CHROME)["wink"] == 2  # winks are not deduped
+        assert hit("wink", "Googlebot/2.1")["wink"] == 2
+        try:
+            hit("nope", CHROME)
+            raise AssertionError("bad key passed")
+        except urllib.error.HTTPError as e:
+            assert e.code == 400
+    finally:
+        httpd.shutdown()
+        server._seen.clear()
 
 
 if __name__ == "__main__":

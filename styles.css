@@ -3,7 +3,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
-  src: url("fonts/manrope-cyrillic.woff2") format("woff2-variations");
+  src: url("fonts/manrope-cyrillic.woff2") format("woff2-variations"), url("fonts/manrope-cyrillic.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -12,7 +12,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
-  src: url("fonts/manrope-latin.woff2") format("woff2-variations");
+  src: url("fonts/manrope-latin.woff2") format("woff2-variations"), url("fonts/manrope-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -48,6 +48,21 @@
   --pill: 999px;
   --font: "Manrope Variable", sans-serif;
   --mono: "IBM Plex Mono", monospace;
+  /* spacing scale: every margin/padding/gap uses one of these */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --gap: var(--s-4);            /* between cards in a grid */
+  --section: var(--s-6);        /* between page sections */
+  --pad-card: var(--s-5);       /* inside large cards */
+  --pad-tile: var(--s-3) var(--s-4); /* inside small white tiles */
+  --r-card: 28px;
+  --r-tile: 16px;
   color-scheme: light;
 }
 
@@ -64,6 +79,8 @@ body {
   font-size: 17px;
   line-height: 1.45;
   font-kerning: normal;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 @supports not selector(::-webkit-scrollbar) {
@@ -149,8 +166,8 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 0;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) 0;
 }
 
 .brand {
@@ -165,7 +182,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px 16px;
+  gap: var(--s-3) var(--s-4);
   margin-left: auto;
   min-width: 0;
 }
@@ -173,7 +190,7 @@ a {
 .langs {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-3);
 }
 
 .langs button {
@@ -203,7 +220,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 .pill {
@@ -217,7 +234,7 @@ a {
   font: inherit;
   font-weight: 650;
   font-size: clamp(0.78rem, 2.2vw, 0.9rem);
-  padding: 8px clamp(10px, 2vw, 16px);
+  padding: var(--s-2) clamp(var(--s-3), 2vw, var(--s-4));
   border-radius: var(--pill);
   white-space: nowrap;
   cursor: pointer;
@@ -314,9 +331,9 @@ a {
 
 .hero {
   display: grid;
-  gap: 8px;
+  gap: var(--s-2);
   padding-top: 0;
-  padding-bottom: 48px;
+  padding-bottom: var(--s-7);
 }
 
 .hero-intro {
@@ -330,8 +347,8 @@ a {
   align-content: start;
   gap: 0;
   min-height: 0;
-  padding-top: 36px;
-  padding-bottom: 56px;
+  padding-top: var(--s-6);
+  padding-bottom: var(--s-7);
   box-sizing: border-box;
 }
 
@@ -344,7 +361,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.12em;
-  margin: 20px 0 0;
+  margin: var(--s-5) 0 0;
   font-size: clamp(1.85rem, 4.6vw, 3.1rem);
   font-weight: 700;
   letter-spacing: -0.065em;
@@ -363,7 +380,7 @@ a {
 
 .hero-copy p {
   grid-area: vibe;
-  margin: 18px 0 0;
+  margin: var(--s-4) 0 0;
   max-width: 36rem;
   color: var(--muted);
   letter-spacing: -0.02em;
@@ -376,16 +393,16 @@ a {
 
 .hero-facts {
   margin: 0;
-  padding: 28px 0 14px;
+  padding: var(--s-6) 0 var(--s-4);
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 22px 28px;
+  gap: var(--s-5) var(--s-6);
 }
 
 .hero-facts li {
   display: flex;
-  gap: 12px;
+  gap: var(--s-3);
   align-items: center;
   min-width: 0;
   color: var(--ink);
@@ -418,7 +435,7 @@ a {
   display: grid;
   grid-template-rows: minmax(1.3em, auto) auto;
   align-content: start;
-  gap: 4px;
+  gap: var(--s-1);
   min-width: 0;
 }
 
@@ -477,13 +494,13 @@ a {
 }
 
 .live {
-  margin: 8px 0 0;
-  padding-top: 12px;
+  margin: var(--s-2) 0 0;
+  padding-top: var(--s-3);
   min-width: 0;
 }
 
 .live-kicker {
-  margin: -0.2em 0 14px;
+  margin: -0.2em 0 var(--s-4);
   font-family: var(--font);
   font-size: clamp(1.35rem, 2.4vw, 1.8rem);
   font-weight: 700;
@@ -495,7 +512,7 @@ a {
 .live ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
+  gap: var(--s-3) var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -507,10 +524,10 @@ a {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 6px;
+  gap: var(--s-2);
   min-width: 0;
-  padding: 12px 14px;
-  border-radius: 16px;
+  padding: var(--pad-tile);
+  border-radius: var(--r-tile);
   background: #fff;
 }
 
@@ -579,9 +596,9 @@ a {
 }
 
 .try {
-  padding: 54px 0 8px;
+  padding: var(--s-7) 0 var(--s-2);
   display: grid;
-  gap: 28px;
+  gap: var(--s-6);
 }
 
 .try-main {
@@ -589,21 +606,21 @@ a {
 }
 
 .try h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--s-2);
   font-size: clamp(1.6rem, 3vw, 2.1rem);
   letter-spacing: -0.04em;
   line-height: 1.15;
 }
 
 .try-lead {
-  margin: 0 0 20px;
+  margin: 0 0 var(--s-5);
   color: var(--muted);
   width: min(62ch, 100%);
 }
 
 .try form {
   display: grid;
-  gap: 10px;
+  gap: var(--s-3);
   width: 100%;
 }
 
@@ -760,7 +777,7 @@ a {
 }
 
 .try-kit h3 {
-  margin: 0 0 14px;
+  margin: 0 0 var(--s-4);
   font-size: 0.95rem;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -771,11 +788,11 @@ a {
 .try-kit li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px 16px;
+  gap: var(--s-2) var(--s-4);
 }
 
 .try-kit-cols {
-  padding: 0 0 8px;
+  padding: 0 0 var(--s-2);
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
@@ -789,7 +806,7 @@ a {
 }
 
 .try-kit li {
-  padding: 12px 0;
+  padding: var(--s-3) 0;
   border-top: 1px solid rgb(26 33 41 / 0.1);
   align-items: start;
 }
@@ -812,15 +829,15 @@ a {
 }
 
 .work {
-  padding: 56px 0 24px;
+  padding: var(--s-7) 0 var(--s-5);
 }
 
 .case-top {
   display: grid;
-  gap: 20px;
+  gap: var(--s-5);
   background: #eef2f6;
-  border-radius: 32px;
-  padding: 18px;
+  border-radius: var(--r-card);
+  padding: var(--s-4);
   box-shadow: 0 12px 32px rgb(26 33 41 / 0.08);
 }
 
@@ -860,7 +877,7 @@ a {
   bottom: 14px;
   z-index: 1;
   display: flex;
-  gap: 8px;
+  gap: var(--s-2);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -891,8 +908,8 @@ a {
 .case-metrics {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px 24px;
-  margin: 24px 0 0;
+  gap: var(--s-5) var(--s-5);
+  margin: var(--s-5) 0 0;
 }
 
 .case-metrics dt {
@@ -903,7 +920,7 @@ a {
 }
 
 .case-metrics dd {
-  margin: 6px 0 0;
+  margin: var(--s-2) 0 0;
   color: var(--muted);
   font-size: 0.88rem;
   line-height: 1.3;
@@ -911,18 +928,18 @@ a {
 }
 
 .case + .case {
-  margin-top: 20px;
+  margin-top: var(--s-5);
 }
 
 .case-card {
   background: #eef2f6;
-  border-radius: 32px;
-  padding: 18px;
+  border-radius: var(--r-card);
+  padding: var(--s-4);
   box-shadow: 0 12px 32px rgb(26 33 41 / 0.08);
 }
 
 .case-body {
-  margin: 14px 0 0;
+  margin: var(--s-4) 0 0;
   color: var(--muted);
   font-size: 1rem;
   line-height: 1.45;
@@ -930,7 +947,7 @@ a {
 
 .case-link {
   display: inline-flex;
-  margin-top: 18px;
+  margin-top: var(--s-4);
   font-weight: 650;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -944,7 +961,7 @@ a {
 .case-gh {
   display: inline-block;
   align-self: flex-start;
-  margin-top: 18px;
+  margin-top: var(--s-4);
   font-size: 0.82rem;
   font-weight: 550;
   letter-spacing: -0.02em;
@@ -957,19 +974,19 @@ a {
 }
 
 .stack {
-  padding: 0 0 48px;
+  padding: 0 0 var(--s-7);
   color: var(--muted);
   font-size: 0.95rem;
 }
 
 .me {
-  padding: 8px 0 48px;
+  padding: var(--s-2) 0 var(--s-7);
 }
 
 .me-stage {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: var(--s-4);
 }
 
 .me-cell {
@@ -977,13 +994,13 @@ a {
   flex-direction: column;
   min-width: 0;
   background: #fff;
-  border-radius: 32px;
-  padding: 26px 26px 22px;
+  border-radius: var(--r-card);
+  padding: var(--s-5) var(--s-5) var(--s-5);
   box-shadow: 0 12px 32px rgb(26 33 41 / 0.08);
 }
 
 .me-cell h3 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--s-3);
   font-size: 1.12rem;
   font-weight: 750;
   letter-spacing: -0.03em;
@@ -999,13 +1016,13 @@ a {
 
 .me-motto {
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: var(--s-4);
   color: var(--muted);
   font-size: 0.88rem;
 }
 
 .foot {
-  padding: 28px 0 40px;
+  padding: var(--s-6) 0 var(--s-7);
   display: grid;
   grid-template-columns: 1fr;
   grid-template-areas:
@@ -1013,7 +1030,7 @@ a {
     "copy"
     "actions";
   align-items: start;
-  gap: 12px;
+  gap: var(--s-3);
 }
 
 .copy,
@@ -1038,7 +1055,7 @@ a {
 .to-stars {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
   justify-self: start;
   min-height: 44px;
   box-sizing: border-box;
@@ -1047,7 +1064,7 @@ a {
   text-decoration: none;
   font-weight: 500;
   font-size: 0.92rem;
-  padding: 10px 18px 10px 20px;
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-5);
   border-radius: var(--pill);
   box-shadow: 0 10px 28px rgb(26 33 41 / 0.12);
 }
@@ -1066,7 +1083,7 @@ a {
   justify-content: center;
   width: 32px;
   height: 32px;
-  margin: 0 0 10px;
+  margin: 0 0 var(--s-3);
   color: var(--ink);
 }
 
@@ -1079,15 +1096,15 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: var(--s-3) var(--s-4);
 }
 
 .to-top {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
   min-height: 44px;
-  padding: 8px 4px;
+  padding: var(--s-2) var(--s-1);
   color: var(--muted);
   text-decoration: none;
   font-weight: 550;
@@ -1124,7 +1141,7 @@ a {
     align-items: center;
     min-height: 60px;
     padding: 0;
-    gap: 4px 8px;
+    gap: var(--s-1) var(--s-2);
   }
 
   .brand {
@@ -1150,7 +1167,7 @@ a {
   .langs button {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 var(--s-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1172,8 +1189,8 @@ a {
     z-index: 25;
     display: grid;
     width: min(20rem, calc(100vw - 48px));
-    gap: 8px;
-    padding: 10px;
+    gap: var(--s-2);
+    padding: var(--s-3);
     background: #f4f7fa;
     border-radius: 16px;
     box-shadow: 0 12px 32px rgb(26 33 41 / 0.14);
@@ -1187,11 +1204,11 @@ a {
     text-align: center;
     line-height: 1.2;
     font-size: 0.86rem;
-    padding: 10px 12px;
+    padding: var(--s-3) var(--s-3);
   }
 
   .hero-intro {
-    padding-top: 16px;
+    padding-top: var(--s-4);
     padding-bottom: 0;
   }
 
@@ -1224,21 +1241,21 @@ a {
   }
 
   .case-top:not(.case-plain) .case-copy {
-    padding: 16px 16px 18px;
+    padding: var(--s-4) var(--s-4) var(--s-4);
   }
 
   .case-metrics {
     grid-template-columns: 1fr;
-    gap: 14px;
-    margin-top: 18px;
+    gap: var(--s-4);
+    margin-top: var(--s-4);
   }
 
   .case-gh {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 10px 0;
-    margin-top: 8px;
+    padding: var(--s-3) 0;
+    margin-top: var(--s-2);
   }
 
   .try-mic,
@@ -1271,22 +1288,22 @@ a {
   }
 
   .stack {
-    padding-bottom: 28px;
+    padding-bottom: var(--s-6);
   }
 
   .me-stage {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: var(--s-3);
   }
 
   .me-cell {
-    padding: 14px 14px 12px;
+    padding: var(--s-4) var(--s-4) var(--s-3);
     border-radius: 22px;
   }
 
   .me-cell h3 {
-    margin: 0 0 6px;
+    margin: 0 0 var(--s-2);
     font-size: 0.95rem;
   }
 
@@ -1297,14 +1314,14 @@ a {
   }
 
   .me-motto {
-    padding-top: 10px;
+    padding-top: var(--s-3);
     font-size: 0.75rem;
   }
 
   .me-mark {
     width: 26px;
     height: 26px;
-    margin-bottom: 8px;
+    margin-bottom: var(--s-2);
   }
 
   .me-mark svg {
@@ -1313,8 +1330,8 @@ a {
   }
 
   .foot {
-    gap: 8px;
-    padding: 20px 0 36px;
+    gap: var(--s-2);
+    padding: var(--s-5) 0 var(--s-6);
   }
 
   .ai-note,
@@ -1324,14 +1341,14 @@ a {
   }
 
   .copy {
-    margin-top: 4px;
+    margin-top: var(--s-1);
   }
 
   .foot-actions {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px;
-    margin-top: 8px;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
   }
 
   .to-top {
@@ -1342,7 +1359,7 @@ a {
     justify-self: stretch;
     justify-content: center;
     width: 100%;
-    padding: 12px 16px;
+    padding: var(--s-3) var(--s-4);
     min-height: 44px;
   }
 }
@@ -1354,7 +1371,7 @@ a {
 
   .nav-in {
     min-height: 64px;
-    padding: 8px 0;
+    padding: var(--s-2) 0;
     flex-wrap: nowrap;
   }
 
@@ -1363,19 +1380,19 @@ a {
   }
 
   .hero {
-    gap: 8px;
+    gap: var(--s-2);
     padding-top: 0;
-    padding-bottom: 56px;
+    padding-bottom: var(--s-7);
   }
 
   .hero-intro {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     grid-template-areas: "copy side";
-    gap: 36px 40px;
+    gap: var(--s-6) var(--s-7);
     align-items: center;
     min-height: 0;
-    padding-top: 28px;
-    padding-bottom: 48px;
+    padding-top: var(--s-6);
+    padding-bottom: var(--s-7);
   }
 
   .hero-copy {
@@ -1395,7 +1412,7 @@ a {
   }
 
   .hero-copy p {
-    margin: 16px 0 0;
+    margin: var(--s-4) 0 0;
   }
 
   .hero-avatar {
@@ -1411,13 +1428,13 @@ a {
 
   .live {
     margin: 0;
-    padding-top: 8px;
+    padding-top: var(--s-2);
     width: 100%;
   }
 
   .hero-facts {
-    gap: 28px 36px;
-    padding-top: 28px;
+    gap: var(--s-6) var(--s-6);
+    padding-top: var(--s-6);
   }
 
   .nav-menu > .pills {
@@ -1429,7 +1446,7 @@ a {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "copy actions";
     align-items: center;
-    gap: 16px 24px;
+    gap: var(--s-4) var(--s-5);
   }
 
   .copy {
@@ -1464,7 +1481,7 @@ a {
       "actions";
     justify-items: center;
     text-align: center;
-    gap: 12px;
+    gap: var(--s-3);
   }
 
   .copy,
@@ -1498,9 +1515,9 @@ a {
 
   .case-top {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 24px 28px;
+    gap: var(--s-5) var(--s-6);
     align-items: stretch;
-    padding: 24px;
+    padding: var(--s-5);
   }
 
   .case-plain {
@@ -1508,7 +1525,7 @@ a {
   }
 
   .case-card {
-    padding: 24px;
+    padding: var(--s-5);
   }
 
   .case-copy {
@@ -1519,7 +1536,7 @@ a {
 
   .case-metrics {
     margin-top: auto;
-    padding-top: 16px;
+    padding-top: var(--s-4);
   }
 
   .case-nda {
@@ -1529,9 +1546,9 @@ a {
 
   .try {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.86fr);
-    gap: 36px 64px;
+    gap: var(--s-6) var(--s-8);
     align-items: start;
-    padding-top: 72px;
+    padding-top: var(--s-8);
   }
 
   .try-kit {
@@ -1541,7 +1558,7 @@ a {
   }
 
   .me-stage {
-    gap: 20px 24px;
+    gap: var(--s-5) var(--s-5);
   }
 }
 
@@ -1598,7 +1615,7 @@ a {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-2);
   margin: 0;
 }
 
@@ -1606,7 +1623,7 @@ a {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 4px 12px;
+  padding: var(--s-1) var(--s-3);
   border-radius: var(--pill);
   background: #eef2f6;
   box-shadow: inset 0 0 0 1px rgb(26 33 41 / 0.06);
@@ -1622,8 +1639,8 @@ a {
 
 .vibe {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
 }
 
 .vibe-hook,
@@ -1653,7 +1670,7 @@ a {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 .hero-copy .vibe-how-prefix,
@@ -1666,17 +1683,17 @@ a {
 }
 
 .hero {
-  padding-bottom: 24px;
-  gap: 18px;
+  padding-bottom: 0;
+  gap: var(--gap);
 }
 
 .hero-intro {
   grid-template-areas:
     "avatar"
     "copy";
-  padding-top: 16px;
+  padding-top: var(--gap);
   padding-bottom: 0;
-  gap: 14px;
+  gap: var(--gap);
   justify-items: stretch;
 }
 
@@ -1684,8 +1701,8 @@ a {
   display: block;
   grid-area: copy;
   background: #f4f7fa;
-  border-radius: 28px;
-  padding: 22px 22px 20px;
+  border-radius: var(--r-card);
+  padding: var(--pad-card);
   min-width: 0;
   width: 100%;
 }
@@ -1714,28 +1731,28 @@ a {
 
 .live {
   background: #f4f7fa;
-  border-radius: 24px;
-  padding: 20px;
+  border-radius: var(--r-card);
+  padding: var(--pad-card);
 }
 
 .hero-facts {
-  gap: 10px;
+  gap: var(--gap);
   padding-top: 0;
-  padding-bottom: 4px;
+  padding-bottom: 0;
 }
 
 .hero-facts li {
   background: #f4f7fa;
   --fact-bg: #f4f7fa;
   border-radius: 22px;
-  padding: 14px 16px;
+  padding: var(--s-3) var(--s-4);
 }
 
 .work {
   display: grid;
-  gap: 14px;
-  padding-top: 24px;
-  padding-bottom: 12px;
+  gap: var(--gap);
+  padding-top: var(--section);
+  padding-bottom: 0;
 }
 
 .case + .case {
@@ -1743,8 +1760,8 @@ a {
 }
 
 .case-top {
-  padding: 16px;
-  border-radius: 28px;
+  padding: var(--s-4);
+  border-radius: var(--r-card);
 }
 
 .case-copy h3 {
@@ -1754,7 +1771,7 @@ a {
 }
 
 .case-rest {
-  margin: 10px 0 0;
+  margin: var(--s-3) 0 0;
   color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.4;
@@ -1762,7 +1779,7 @@ a {
 }
 
 .case-punch {
-  margin: 12px 0 0;
+  margin: var(--s-3) 0 0;
   font-size: clamp(1.05rem, 1.8vw, 1.25rem);
   font-weight: 650;
   letter-spacing: -0.03em;
@@ -1770,19 +1787,19 @@ a {
 }
 
 .case-chips {
-  margin-top: 12px;
+  margin-top: var(--s-3);
 }
 
 .case-nda {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-3);
   width: 100%;
   box-sizing: border-box;
-  margin: 18px 0 0;
-  padding: 12px 14px;
+  margin: var(--s-4) 0 0;
+  padding: var(--pad-tile);
   background: #fff;
-  border-radius: 16px;
+  border-radius: var(--r-tile);
   color: var(--ink);
 }
 
@@ -1812,7 +1829,7 @@ a {
 
 .case-nda-copy {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
   min-width: 0;
   margin: 0;
 }
@@ -1834,8 +1851,8 @@ a {
 }
 
 .case-metrics {
-  margin-top: 16px;
-  gap: 12px 16px;
+  margin-top: var(--s-4);
+  gap: var(--s-3);
 }
 
 .case-metrics div {
@@ -1844,32 +1861,32 @@ a {
   box-sizing: border-box;
   height: 100%;
   background: #fff;
-  border-radius: 16px;
-  padding: 14px 16px 12px;
+  border-radius: var(--r-tile);
+  padding: var(--pad-tile);
 }
 
 .try {
-  gap: 14px;
-  padding-top: 32px;
-  padding-bottom: 8px;
+  gap: var(--gap);
+  padding-top: var(--section);
+  padding-bottom: 0;
   align-items: stretch;
 }
 
 .try-main,
 .try-kit {
   background: #f4f7fa;
-  border-radius: 28px;
-  padding: 22px 22px 20px;
+  border-radius: var(--r-card);
+  padding: var(--pad-card);
 }
 
 .try h2 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--s-3);
 }
 
 .try-lead {
   display: grid;
-  gap: 6px;
-  margin: 0 0 16px;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
 }
 
 .try-lead p {
@@ -1884,22 +1901,27 @@ a {
 }
 
 .stack {
-  padding: 8px 0 8px;
+  padding: var(--gap) 0 0;
 }
 
 .stack-tag {
-  margin: 10px 0 0;
+  margin: var(--s-3) 0 0;
   color: var(--muted);
   font-size: 0.88rem;
   letter-spacing: -0.02em;
 }
 
 .me {
-  padding-top: 8px;
+  padding-top: var(--gap);
+  padding-bottom: 0;
+}
+
+.me-stage {
+  gap: var(--gap);
 }
 
 .me-cell {
-  padding: 16px 16px 14px;
+  padding: var(--pad-card);
 }
 
 .me-cell h3 {
@@ -1913,14 +1935,14 @@ a {
 }
 
 .me-motto {
-  margin-top: 8px;
+  margin-top: var(--s-2);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--ink);
 }
 
 .foot {
-  padding: 32px 0 40px;
+  padding: var(--section) 0 var(--s-7);
 }
 
 @media (max-width: 767px) {
@@ -1937,7 +1959,7 @@ a {
   }
 
   .case-metrics div {
-    padding: 12px 14px;
+    padding: var(--s-3) var(--s-4);
   }
 }
 
@@ -1949,8 +1971,8 @@ a {
       "copy avatar"
       "copy facts"
       "live live";
-    gap: 12px;
-    padding-top: 24px;
+    gap: var(--gap);
+    padding-top: var(--gap);
     padding-bottom: 0;
     align-items: start;
   }
@@ -1962,14 +1984,14 @@ a {
   .hero-copy {
     display: block;
     grid-area: copy;
-    padding: 22px 28px 18px;
+    padding: var(--pad-card);
     height: 100%;
     box-sizing: border-box;
   }
 
   .vibe {
-    margin-top: 12px;
-    gap: 8px;
+    margin-top: var(--s-3);
+    gap: var(--s-2);
   }
 
   .hero-avatar {
@@ -1977,9 +1999,9 @@ a {
     justify-self: center;
     align-self: start;
     display: block;
-    width: min(100%, 34vh, 300px);
+    width: min(100%, 32vh, 300px);
     aspect-ratio: 1 / 1;
-    margin: 16px 0 0;
+    margin: 0;
     padding: 0;
     background: none;
   }
@@ -2000,29 +2022,29 @@ a {
   .hero-side {
     grid-area: live;
     width: auto;
-    margin-top: 12px;
+    margin-top: 0;
   }
 
   .live {
     height: auto;
     width: 100%;
-    padding: 24px;
+    padding: var(--pad-card);
   }
 
   .live-kicker {
-    margin-bottom: 16px;
+    margin-bottom: var(--s-4);
   }
 
   .live ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px 14px;
+    gap: var(--s-3);
   }
 
   .hero-facts {
     grid-area: facts;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: var(--s-3);
     padding: 0;
     margin: 0;
     align-self: start;
@@ -2030,13 +2052,13 @@ a {
 
   .hero-facts li {
     margin: 0;
-    padding: 12px 14px;
+    padding: var(--s-3) var(--s-4);
   }
 
   .work {
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    padding-top: 24px;
+    gap: var(--gap);
+    padding-top: var(--section);
   }
 
   .work .case:first-child {
@@ -2044,14 +2066,14 @@ a {
   }
 
   .case-top:not(.case-plain) {
-    gap: 20px 24px;
-    padding: 16px;
+    gap: var(--pad-card);
+    padding: var(--pad-card);
   }
 
   .try {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 14px;
-    padding-top: 36px;
+    gap: var(--gap);
+    padding-top: var(--section);
   }
 
   .try-main,
@@ -2061,6 +2083,76 @@ a {
 }
 
 
+
+/* --- desktop first screen: hero + «Сколько» fit the viewport height ---
+   Type and the avatar scale with the viewport height as well as the width,
+   so 13–14" MacBook viewports (~720–860px tall) keep the stats card on screen. */
+@media (min-width: 768px) {
+  .hero h1 {
+    font-size: clamp(1.85rem, min(4.6vw, 5.4vh), 3.1rem);
+  }
+
+  .vibe-hook {
+    font-size: clamp(1.05rem, min(2.4vw, 2.9vh), 1.45rem);
+  }
+
+  .live-kicker {
+    font-size: clamp(1.25rem, min(2.4vw, 3.2vh), 1.8rem);
+  }
+
+  .live b {
+    font-size: clamp(1.4rem, min(3.2vw, 3.9vh), 2.15rem);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 820px) {
+  .hero-copy {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .live {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .live-kicker {
+    margin-bottom: var(--s-3);
+  }
+
+  .vibe-fit {
+    font-size: 0.92rem;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 740px) {
+  .hero h1 {
+    line-height: 1.06;
+  }
+
+  .vibe {
+    margin-top: var(--s-2);
+  }
+
+  .vibe-how,
+  .vibe-last {
+    gap: var(--s-1);
+  }
+
+  .hero-copy .chip {
+    min-height: 28px;
+  }
+
+  .live li {
+    padding: var(--s-2) var(--s-4);
+  }
+
+  .hero-avatar {
+    width: min(100%, 27vh, 300px);
+  }
+
+  .hero-facts li {
+    padding: var(--s-2) var(--s-4);
+  }
+}
 
 /* --- polish: equal case 2-3 cards --- */
 @media (min-width: 768px) {
@@ -2092,21 +2184,21 @@ a {
   }
 
   .case-plain .case-gh {
-    margin-top: 14px;
+    margin-top: var(--s-4);
   }
 }
 
 @media (min-width: 1024px) {
   .case-plain .case-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--s-3);
   }
 }
 
 @media (max-width: 1023px) {
   .case-plain .case-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--s-2);
   }
 
   .case-plain .case-metrics > :nth-child(3) {
@@ -2154,8 +2246,8 @@ a {
       "note note"
       "copy actions";
     align-items: center;
-    column-gap: 12px;
-    row-gap: 10px;
+    column-gap: var(--s-3);
+    row-gap: var(--s-3);
   }
 
   .foot .ai-note {
@@ -2185,16 +2277,16 @@ a {
     justify-self: end;
     justify-content: center;
     white-space: nowrap;
-    padding: 10px 14px;
+    padding: var(--s-3) var(--s-4);
     min-height: 44px;
   }
 }
 
 @media (max-width: 360px) {
   .to-stars {
-    padding: 10px 10px;
+    padding: var(--s-3) var(--s-3);
     font-size: 0.84rem;
-    gap: 6px;
+    gap: var(--s-2);
   }
 }
 
@@ -2203,7 +2295,7 @@ a {
   .langs button {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 var(--s-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2213,8 +2305,8 @@ a {
   .pills .pill {
     box-sizing: border-box;
     min-height: 44px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: var(--s-3);
+    padding-bottom: var(--s-3);
   }
 
   .try-mic,
@@ -2244,14 +2336,20 @@ a {
 
 /* --- mobile rework: first-screen hero, compact chips and cards --- */
 @media (max-width: 767px) {
+  :root {
+    --gap: var(--s-3);
+    --section: var(--s-5);
+    --pad-card: var(--s-4);
+  }
+
   .hero {
-    gap: 12px;
-    padding-bottom: 16px;
+    gap: var(--s-3);
+    padding-bottom: var(--s-4);
   }
 
   .hero-intro {
-    padding-top: 8px;
-    gap: 8px;
+    padding-top: var(--s-2);
+    gap: var(--s-2);
   }
 
   .hero-avatar {
@@ -2259,7 +2357,7 @@ a {
   }
 
   .hero-copy {
-    padding: 14px 16px 12px;
+    padding: var(--s-4) var(--s-4) var(--s-3);
     border-radius: 22px;
   }
 
@@ -2271,8 +2369,8 @@ a {
   }
 
   .vibe {
-    margin-top: 10px;
-    gap: 8px;
+    margin-top: var(--s-3);
+    gap: var(--s-2);
   }
 
   .vibe-hook {
@@ -2292,18 +2390,18 @@ a {
 
   .vibe-how,
   .vibe-last {
-    gap: 6px;
+    gap: var(--s-2);
   }
 
   .hero-copy .chips,
   .stack .chips {
-    gap: 6px;
+    gap: var(--s-2);
   }
 
   .hero-copy .chip,
   .stack .chip {
     min-height: 28px;
-    padding: 3px 8px;
+    padding: var(--s-1) var(--s-2);
     font-size: 0.76rem;
   }
 
@@ -2316,36 +2414,36 @@ a {
   }
 
   .work {
-    padding-top: 16px;
-    padding-bottom: 8px;
-    gap: 12px;
+    padding-top: var(--s-4);
+    padding-bottom: var(--s-2);
+    gap: var(--s-3);
   }
 
   .try {
-    padding-top: 16px;
+    padding-top: var(--s-4);
   }
 
   .try-kit h3 {
-    margin-bottom: 10px;
+    margin-bottom: var(--s-3);
   }
 
   .try-kit li {
-    padding: 10px 0;
+    padding: var(--s-3) 0;
   }
 
   .me-stage {
-    gap: 8px;
+    gap: var(--s-2);
     align-items: stretch;
   }
 
   .me-cell {
-    padding: 10px 12px 10px;
+    padding: var(--s-3) var(--s-3) var(--s-3);
     border-radius: 18px;
   }
 
   .me-cell h3 {
     font-size: 0.88rem;
-    margin: 0 0 4px;
+    margin: 0 0 var(--s-1);
   }
 
   .me-cell p:not(.me-motto) {
@@ -2354,15 +2452,15 @@ a {
   }
 
   .me-motto {
-    margin-top: 6px;
-    padding-top: 6px;
+    margin-top: var(--s-2);
+    padding-top: var(--s-2);
     font-size: 0.8rem;
   }
 
   .me-mark {
     width: 22px;
     height: 22px;
-    margin-bottom: 6px;
+    margin-bottom: var(--s-2);
   }
 
   .me-mark svg {
@@ -2383,12 +2481,12 @@ a {
 
 @media (max-width: 767px) and (max-height: 700px) {
   .hero-intro {
-    padding-top: 4px;
-    gap: 6px;
+    padding-top: var(--s-1);
+    gap: var(--s-2);
   }
 
   .hero-copy {
-    padding: 10px 14px 10px;
+    padding: var(--s-3) var(--s-4) var(--s-3);
   }
 
   .hero h1 {
@@ -2396,8 +2494,8 @@ a {
   }
 
   .vibe {
-    margin-top: 8px;
-    gap: 6px;
+    margin-top: var(--s-2);
+    gap: var(--s-2);
   }
 
   .vibe-hook {
@@ -2423,9 +2521,9 @@ a {
     box-sizing: border-box;
     min-height: calc(100svh - var(--nav-h) - 8px);
     min-height: calc(100dvh - var(--nav-h) - 8px);
-    padding-top: 8px;
+    padding-top: var(--s-2);
     padding-bottom: 0;
-    gap: 8px;
+    gap: var(--s-2);
   }
 
   .hero-copy {
@@ -2452,7 +2550,7 @@ a {
 
 @media (max-width: 767px) and (max-height: 700px) {
   .hero-intro {
-    padding-top: 4px;
-    gap: 6px;
+    padding-top: var(--s-1);
+    gap: var(--s-2);
   }
 }

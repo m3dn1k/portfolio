@@ -23,7 +23,11 @@
     });
   }
 
+  // headless / automated browsers (Playwright, Selenium, Lighthouse) don't count
+  var robot = navigator.webdriver === true || /HeadlessChrome|Lighthouse|bot|crawl|spider/i.test(navigator.userAgent || "");
+
   function hit(k) {
+    if (robot) return get().then(paint);
     return fetch("/api/hit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
