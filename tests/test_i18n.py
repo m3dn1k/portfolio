@@ -39,10 +39,11 @@ def main() -> int:
     assert "try-err" in html
     assert "tryErr" in js
     assert "try-label" not in html
-    assert "Временная заглушка, автор лень" in html and "Временная заглушка, автор лень" in js
+    assert "заглушка" not in html and "заглушка" not in js
+    assert "Напишите пару слов, что достало" in html and "Напишите пару слов, что достало" in js
+    assert 'id="try-bot"' in html and "tryOpenBot" in js
     assert "поле не должно быть пустым" not in html and "поле не должно быть пустым" not in js
-    assert "Temporary placeholder, the author got lazy" in js
-    assert "临时占位，作者偷懒了" in js
+    assert "Temporary placeholder" not in js and "临时占位" not in js
     assert "Напиши, что уже достало" not in html and "Напиши, что уже достало" not in js
     assert "try-err-bang" in html
     assert html.find('class="try-field"') < html.find("try-err") < html.find("</form>")
@@ -124,7 +125,7 @@ def main() -> int:
     assert "var(--line)" not in thumb
     assert "liveKicker" in js
     assert "fact1a" in js and "fact1b" in js
-    assert 'fill="#f4f7fa"' in html and "M16 2a14 14 0 1 0 0 28" in html
+    assert 'class="fact-yy"' in html
     assert 'data-i18n="fact1"' not in html
     assert "grid-area: note" in css
     assert "ai-note" in html
@@ -169,15 +170,16 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=119"' in html
+    assert 'href="styles.css?v=123"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
     faces = set(re.findall(r'font-family: "([^"]+)"', css.split(":root", 1)[0]))
     assert faces == {"Manrope Variable", "IBM Plex Mono"}, faces
-    assert "YaHei" not in css and "PingFang" not in css
+    # CJK system fonts are allowed only as a fallback for the zh pack
+    assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=69" in html
+    assert "i18n.js?v=72" in html
     assert "tryApiErr" in js
     assert "showErr(true)" in html
     assert "base = pain.value" in html
@@ -208,7 +210,7 @@ def main() -> int:
     assert "fact-scribble" not in html
     assert 'data-i18n="liveKicker"' in html and "Сколько:" not in html
     assert "<h2" in html and "live-kicker" in html
-    assert "live.js?v=2" in html
+    assert "live.js?v=3" in html
     assert "nav-menu" in html and "nav-burger" in html
     assert "hero-intro" in html
     assert "data-reveal" in html

@@ -1,6 +1,7 @@
 """Static site + public live counters + lead drafts. Stdlib only."""
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import re
@@ -28,6 +29,32 @@ BOT_UA = re.compile(
 )
 VISIT_TTL = 30 * 60  # one visit per IP+UA per 30 minutes
 _seen: dict[tuple[str, str], float] = {}
+
+
+LEAD_RATE = (5, 10 * 60)  # at most 5 form sends per IP per 10 minutes
+_lead_hits: dict[str, list[float]] = {}
+
+
+def lead_allowed(ip: str, now: float | None = None) -> bool:
+    now = time.time() if now is None else now
+    limit, window = LEAD_RATE
+    with _lock:
+        for k in list(_lead_hits):
+            _lead_hits[k] = [t for t in _lead_hits[k] if now - t < window]
+            if not _lead_hits[k]:
+                del _lead_hits[k]
+        hits = _lead_hits.setdefault(ip, [])
+        if len(hits) >= limit:
+            return False
+        hits.append(now)
+        return True
+
+
+def pull_secret_ok(given: str | None) -> bool:
+    secret = (os.environ.get("LEAD_PULL_SECRET") or "").strip()
+    if len(secret) < 16 or not given:
+        return False
+    return hmac.compare_digest(secret.encode(), given.strip().encode())
 
 
 def is_bot(ua: str | None) -> bool:
@@ -100,6 +127,18 @@ class Handler(SimpleHTTPRequestHandler):
             with _lock:
                 self._json(200, load())
             return
+        if path.startswith("/api/lead/"):
+            # private: the Telegram bot on another server pulls a form draft once
+            if not pull_secret_ok(self.headers.get("X-Lead-Secret")):
+                self.send_error(404)
+                return
+            row = lead.pull_lead(path[len("/api/lead/"):])
+            if not row:
+                self._json(404, {"error": "gone"})
+                return
+            lead.log.info("pull ok lang=%s", row["lang"])
+            self._json(200, row)
+            return
         if path.startswith("/data/") or path.endswith((".py", ".db", ".env")):
             self.send_error(404)
             return
@@ -114,6 +153,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         raw = self.rfile.read(max(n, 0)).decode("utf-8", "replace") if n else ""
         if path == "/api/lead":
+            if is_bot(self.headers.get("User-Agent")):
+                self._json(403, {"error": "bot"})
+                return
+            if not lead_allowed(self.client_ip()):
+                self._json(429, {"error": "slow down"})
+                return
             code, payload = api_lead(raw)
             self._json(code, payload)
             return
@@ -161,16 +206,13 @@ def api_lead(raw: str) -> tuple[int, dict]:
     if not isinstance(body, dict):
         return 400, {"error": "bad json"}
     bot = lead.bot_username()
-    if not bot:
-        lead.log.warning("form 503 bot unset")
-        return 503, {"error": "bot unset"}
     try:
         token = lead.create_lead(str(body.get("pain") or ""), str(body.get("lang") or "ru"))
     except ValueError:
         lead.log.warning("form 400 bad pain")
         return 400, {"error": "bad pain"}
-    lead.log.info("form token=%s bot=%s lang=%s pain=%s", token, bot, body.get("lang") or "ru", body.get("pain"))
-    return 200, {"token": token, "bot": bot}
+    lead.log.info("form token=%s bot=%s lang=%s", token, bot, body.get("lang") or "ru")
+    return 200, {"token": token, "bot": bot, "url": lead.bot_link(token)}
 
 
 NN_SYS = """Ты разбираешь лид. Верни JSON с полем analytics.

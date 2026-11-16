@@ -62,8 +62,16 @@ def load_dotenv() -> None:
             os.environ[k] = v
 
 
+DEFAULT_BOT = "m3dn1k_trrg_bot"
+LEAD_TTL = 24 * 3600  # a site code is good for one pull within 24h
+
+
 def bot_username() -> str:
-    return (os.environ.get("BOT_USERNAME") or "").lstrip("@").strip()
+    return (os.environ.get("BOT_USERNAME") or DEFAULT_BOT).lstrip("@").strip()
+
+
+def bot_link(token: str) -> str:
+    return "https://t.me/%s?start=%s" % (bot_username(), token)
 
 
 def _conn() -> sqlite3.Connection:
@@ -155,6 +163,37 @@ def get_lead(token: str) -> dict | None:
         try:
             row = conn.execute("SELECT * FROM leads WHERE token = ?", (token,)).fetchone()
             return dict(row) if row else None
+        finally:
+            conn.close()
+
+
+def pull_lead(token: str, now: datetime | None = None) -> dict | None:
+    """Hand a fresh draft to the remote bot exactly once; expired or pulled codes give None."""
+    if not token or len(token) > 64:
+        return None
+    init()
+    now = now or datetime.now(timezone.utc)
+    with _lock:
+        conn = _conn()
+        try:
+            row = conn.execute("SELECT * FROM leads WHERE token = ?", (token,)).fetchone()
+            if not row or row["status"] != "draft":
+                return None
+            try:
+                age = (now - datetime.fromisoformat(row["created"])).total_seconds()
+            except ValueError:
+                return None
+            if age > LEAD_TTL or age < -60:
+                conn.execute("UPDATE leads SET status = 'expired' WHERE token = ?", (token,))
+                conn.commit()
+                return None
+            cur = conn.execute(
+                "UPDATE leads SET status = 'pulled' WHERE token = ? AND status = 'draft'", (token,)
+            )
+            conn.commit()
+            if cur.rowcount != 1:
+                return None
+            return {"pain": row["pain"], "lang": row["lang"], "created": row["created"]}
         finally:
             conn.close()
 

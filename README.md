@@ -38,3 +38,8 @@ MIT. Copyright (c) 2026 Ilya Mednikov.
 ---
 
 Live site: https://m3dn1k.tech. Personal site of Ilya Mednikov: process automation, a lead form and a Telegram bot, with an optional local LLM via Ollama. Copy `.env.example` to `.env`, run `python server.py` and `python bot.py`. Do not commit `.env` or `data/leads.db`.
+
+## Бот заявок
+
+Форма отдаёт ссылку на @m3dn1k_trrg_bot, сам бот лежит в `lead-bot/` и крутится на сервере с доступом к Telegram.
+Сайту нужен `LEAD_PULL_SECRET` в `.env` (тот же, что у бота). Тесты сайта: `python tests/test_pull.py`.

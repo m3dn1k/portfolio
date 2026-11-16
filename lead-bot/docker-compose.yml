@@ -1,0 +1,14 @@
+services:
+  lead-bot:
+    build: .
+    container_name: lead-bot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    mem_limit: 150m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

@@ -2634,3 +2634,14 @@ a {
     font-size: min(1.62rem, 6.6vw);
   }
 }
+
+/* lead form: "open the bot" button that replaces the old placeholder */
+.try-bot {
+  justify-self: start;
+  min-height: 44px;
+  padding: var(--s-3) var(--s-5);
+}
+
+.try-bot[hidden] {
+  display: none;
+}
