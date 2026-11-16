@@ -1,4 +1,4 @@
-"""Lead bot flow: site pull, site down, plain /start, owner by username or code, parked cards."""
+"""Lead bot flow: site pull, site down, plain /start, owner by username or code, parked cards, form poll."""
 from __future__ import annotations
 
 import asyncio
@@ -98,6 +98,58 @@ async def run() -> None:
     await f.on_text(LEAD, "привет")
     await f.on_text(User(id=5, chat_id=5), "ну что")
     assert sent == [(7, flow.IDLE), (5, flow.OWNER_IDLE)]
+
+    # 5. site form leads: polled, carded with MSK time, acked only after delivery
+    await form_poll()
+
+
+async def form_poll() -> None:
+    row = {"id": 3, "pain": "сводим отчёт руками", "lang": "en", "created": "2026-11-16T08:05:00+00:00",
+           "contact": "@client", "answers": {"who": "владелец", "tried": "", "when": "к пятнице"}}
+    card = flow.form_card(row)
+    assert "Контакт: @client" in card and "Язык: EN · 16.11.2026 11:05 МСК" in card, card
+    assert "Задача: сводим отчёт руками" in card and "Роль: владелец" in card and "Срок: к пятнице" in card
+    assert "Пробовали" not in card
+    assert flow.msk_time("2026-11-16T22:30:00") == "17.11.2026 01:30 МСК"
+
+    queue = [dict(row), dict(row, id=4, contact="a@b.io", answers={})]
+    acked: list[list[int]] = []
+    sent: list[tuple[int, str]] = []
+    fail = {"send": False, "ack": False}
+
+    async def fetch_ready():
+        return [r for r in queue if r["id"] not in {i for a in acked for i in a}] + [{"id": "bad"}]
+
+    async def ack(ids):
+        if fail["ack"]:
+            raise RuntimeError("down")
+        acked.append(list(ids))
+
+    async def send(chat_id, text):
+        if fail["send"]:
+            raise RuntimeError("tg down")
+        sent.append((chat_id, text))
+
+    store = Store(Path(tempfile.mkdtemp()))
+    # owner unknown: nothing sent, nothing acked, the site keeps the leads
+    assert await flow.poll_once(fetch_ready, ack, send, store) == 0 and not sent and not acked
+    store.set_owner(42)
+    # Telegram down: no ack
+    fail["send"] = True
+    assert await flow.poll_once(fetch_ready, ack, send, store) == 0 and not acked
+    fail["send"] = False
+    # ack lost after sending: next round re-acks without a second card
+    fail["ack"] = True
+    try:
+        await flow.poll_once(fetch_ready, ack, send, store)
+    except RuntimeError:
+        pass
+    assert len(sent) == 2 and not acked
+    fail["ack"] = False
+    assert await flow.poll_once(fetch_ready, ack, send, store) == 2
+    assert len(sent) == 2 and acked == [[3, 4]], (sent, acked)
+    assert all(c == 42 for c, _ in sent) and "a@b.io" in sent[1][1]
+    assert await flow.poll_once(fetch_ready, ack, send, store) == 0 and acked == [[3, 4]]
 
 
 def main() -> int:

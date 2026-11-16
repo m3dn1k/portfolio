@@ -6,7 +6,7 @@
   <title>Илья Медников. Избавляю бизнес от рутины</title>
   <meta name="description" content="Автоматизация операционки: разбор процесса, сборка на том что уже стоит, алерт в Telegram. Без новой CRM и без человека в штат." />
   <meta name="theme-color" content="#e6ebf1" />
-  <link rel="stylesheet" href="styles.css?v=123" />
+  <link rel="stylesheet" href="styles.css?v=124" />
   <script>
     try {
       var q = new URLSearchParams(location.search).get("lang");
@@ -236,15 +236,10 @@
         </div>
         <form id="try-form" action="/api/lead" method="post" novalidate>
           <div class="try-field">
-            <textarea id="try-pain" name="text" rows="6" maxlength="280" required data-i18n-aria="tryLabel" aria-label="Что уже достало" data-i18n-placeholder="tryPlaceholder" placeholder="Каждую пятницу руками свожу одну и ту же таблицу"></textarea>
+            <textarea id="try-pain" name="text" rows="3" maxlength="280" required data-i18n-aria="tryLabel" aria-label="Что уже достало" data-i18n-placeholder="tryPlaceholder" placeholder="Каждую пятницу руками свожу одну и ту же таблицу"></textarea>
             <button type="button" class="try-mic" id="try-mic" data-i18n-aria="tryMic" aria-label="Надиктовать" aria-pressed="false">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/>
-              </svg>
-            </button>
-            <button class="try-send" type="submit" data-i18n-aria="tryBtn" aria-label="Открыть Telegram">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path fill="currentColor" d="M3.4 20.4 20.85 12.9a1 1 0 0 0 0-1.8L3.4 3.6a.75.75 0 0 0-1.07.9l2.1 6.75a.5.5 0 0 0 .4.35l8.07.4-8.07.4a.5.5 0 0 0-.4.35l-2.1 6.75a.75.75 0 0 0 1.07.9Z"/>
               </svg>
             </button>
             <p class="try-err" id="try-err" hidden role="status">
@@ -252,8 +247,20 @@
               <span data-i18n="tryErr">Напишите пару слов, что достало</span>
             </p>
           </div>
-          <a class="pill try-bot" id="try-bot" href="#" target="_blank" rel="noopener" hidden data-i18n="tryOpenBot">Открыть бота</a>
+          <div class="try-qs">
+            <input class="try-in" name="who" maxlength="300" autocomplete="organization-title" data-i18n-aria="tryWho" aria-label="Кто вы в компании" data-i18n-placeholder="tryWho" placeholder="Кто вы в компании" />
+            <input class="try-in" name="when" maxlength="300" data-i18n-aria="tryWhen" aria-label="Когда нужен результат" data-i18n-placeholder="tryWhen" placeholder="Когда нужен результат" />
+            <input class="try-in try-in-wide" name="tried" maxlength="300" data-i18n-aria="tryTried" aria-label="Что уже пробовали" data-i18n-placeholder="tryTried" placeholder="Что уже пробовали" />
+            <input class="try-in try-in-wide" id="try-contact" name="contact" maxlength="120" required autocomplete="email" data-i18n-aria="tryContact" aria-label="Telegram, почта или телефон" data-i18n-placeholder="tryContact" placeholder="Telegram, почта или телефон" />
+            <input class="try-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          </div>
+          <div class="try-actions">
+            <button class="pill try-submit" type="submit" data-i18n="trySend">Отправить</button>
+            <a class="try-tg" id="try-tg" href="https://t.me/m3dn1k_trrg_bot" target="_blank" rel="noopener" data-i18n="tryTg">Удобнее в Telegram</a>
+          </div>
+          <p class="try-msg" id="try-msg" role="status" hidden></p>
         </form>
+        <p class="try-done" id="try-done" role="status" hidden data-i18n="tryDone">Принял! Скоро отвечу.</p>
       </div>
       <aside class="try-kit" aria-labelledby="try-kit-title">
         <h3 id="try-kit-title" data-i18n="tryKit">Часто бывает так</h3>
@@ -340,7 +347,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=72"></script>
+  <script src="i18n.js?v=73"></script>
   <script src="live.js?v=3"></script>
   <script>
     (function () {
@@ -436,7 +443,26 @@
       var pain = document.getElementById("try-pain");
       var field = document.querySelector(".try-field");
       var mic = document.getElementById("try-mic");
-      var send = form ? form.querySelector(".try-send") : null;
+      var send = form ? form.querySelector(".try-submit") : null;
+      var contact = document.getElementById("try-contact");
+      var note = document.getElementById("try-msg");
+      var done = document.getElementById("try-done");
+      var tg = document.getElementById("try-tg");
+      function say(key) {
+        if (!note) return;
+        note.textContent = key ? packText(key) : "";
+        note.hidden = !key;
+      }
+      function payload() {
+        var data = { pain: pain.value.trim(), lang: document.documentElement.dataset.lang || "ru", answers: {} };
+        ["who", "tried", "when"].forEach(function (k) {
+          var el = form.elements[k];
+          if (el && el.value.trim()) data.answers[k] = el.value.trim();
+        });
+        data.contact = contact ? contact.value.trim() : "";
+        data.website = form.elements.website ? form.elements.website.value : "";
+        return data;
+      }
       var err = document.getElementById("try-err");
       var errMsg = err ? err.querySelector("[data-i18n='tryErr']") : null;
       var errT;
@@ -445,21 +471,9 @@
         var pack = typeof I18N !== "undefined" && (I18N[lang] || I18N.ru);
         return pack && pack[key] != null ? pack[key] : "";
       }
-      var botLink = document.getElementById("try-bot");
-      function hideBot() {
-        if (botLink) botLink.hidden = true;
-      }
-      function showBot(url) {
-        if (!botLink || !/^https:\/\/t\.me\/[A-Za-z0-9_]+\?start=[A-Za-z0-9_-]+$/.test(url || "")) return false;
-        botLink.href = url;
-        botLink.hidden = false;
-        botLink.focus();
-        return true;
-      }
       function showErr(api) {
         clearTimeout(errT);
-        hideBot();
-        if (errMsg) errMsg.textContent = packText(api ? "tryApiErr" : "tryErr");
+        if (errMsg) errMsg.textContent = packText("tryErr");
         if (err) {
           err.classList.remove("is-fade");
           err.hidden = false;
@@ -490,38 +504,75 @@
         if (pain) pain.removeAttribute("aria-invalid");
       }
       if (form && pain) {
-        pain.addEventListener("input", function () {
-          hideErr();
-          hideBot();
+        pain.addEventListener("input", hideErr);
+        if (contact) contact.addEventListener("input", function () {
+          contact.removeAttribute("aria-invalid");
+          say("");
         });
         form.addEventListener("submit", function (e) {
           e.preventDefault();
-          var text = pain.value.trim();
-          if (!text) {
+          var data = payload();
+          if (!data.pain) {
             showErr();
             return;
           }
+          if (!data.contact) {
+            say("tryNeedContact");
+            if (contact) {
+              contact.setAttribute("aria-invalid", "true");
+              contact.focus();
+            }
+            return;
+          }
           hideErr();
+          say("");
           if (send) {
             send.disabled = true;
             send.setAttribute("aria-busy", "true");
           }
-          var lang = document.documentElement.dataset.lang || "ru";
           fetch("/api/lead", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ pain: text, lang: lang })
+            body: JSON.stringify(data)
           }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
             .then(function (x) {
-              if (!(x.ok && x.d && showBot(x.d.url))) showErr(true);
+              if (x.ok && x.d && x.d.ok) {
+                form.reset();
+                form.hidden = true;
+                if (done) {
+                  done.hidden = false;
+                  done.setAttribute("tabindex", "-1");
+                  done.focus();
+                }
+              } else {
+                say("tryApiErr");
+              }
             }).catch(function () {
-              showErr(true);
+              say("tryApiErr");
             }).finally(function () {
               if (send) {
                 send.disabled = false;
                 send.removeAttribute("aria-busy");
               }
             });
+        });
+        if (tg) tg.addEventListener("click", function (e) {
+          // with a task typed in, hand it to the bot through a one-time code
+          var text = pain.value.trim();
+          if (!text) return;
+          e.preventDefault();
+          var w = window.open("about:blank", "_blank");
+          var plain = tg.href;
+          fetch("/api/lead", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pain: text, lang: document.documentElement.dataset.lang || "ru" })
+          }).then(function (r) { return r.json(); }).then(function (d) {
+            var url = d && /^https:\/\/t\.me\/[A-Za-z0-9_]+\?start=[A-Za-z0-9_-]+$/.test(d.url || "") ? d.url : plain;
+            if (w) w.location = url; else location.href = url;
+          }).catch(function () {
+            if (w) w.location = plain; else location.href = plain;
+          });
         });
       }
       var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;

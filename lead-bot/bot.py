@@ -1,4 +1,4 @@
-"""@m3dn1k_trrg_bot: aiogram 3, long polling. Pulls site form drafts by a one-time code."""
+"""@m3dn1k_trrg_bot: aiogram 3, long polling. Pulls site drafts by a one-time code and polls ready form leads."""
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +11,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import Message
 
-from flow import CODE_RE, Flow, Store, User, load_questions
+from flow import CODE_RE, Flow, Store, User, load_questions, poll_once
 
 ROOT = Path(__file__).resolve().parent
 log = logging.getLogger("lead-bot")
@@ -38,6 +38,40 @@ def make_fetch(site: str, secret: str):
     return fetch
 
 
+def make_queue(site: str, secret: str):
+    timeout = aiohttp.ClientTimeout(total=10)
+    headers = {"X-Lead-Secret": secret}
+
+    async def fetch_ready() -> list:
+        async with aiohttp.ClientSession(timeout=timeout) as http:
+            async with http.get(f"{site}/api/leads/ready", headers=headers) as r:
+                if r.status != 200:
+                    log.info("ready status=%s", r.status)
+                    return []
+                data = await r.json(content_type=None)
+                leads = data.get("leads") if isinstance(data, dict) else None
+                return leads if isinstance(leads, list) else []
+
+    async def ack(ids: list) -> None:
+        async with aiohttp.ClientSession(timeout=timeout) as http:
+            async with http.post(f"{site}/api/leads/ack", json={"ids": ids}, headers=headers) as r:
+                if r.status != 200:
+                    raise RuntimeError(f"ack status={r.status}")
+
+    return fetch_ready, ack
+
+
+async def poll_site(fetch_ready, ack, send, store: Store, every: float) -> None:
+    while True:
+        try:
+            await poll_once(fetch_ready, ack, send, store)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # site down, network blip: try again next round
+            log.warning("site poll failed: %s", exc.__class__.__name__)
+        await asyncio.sleep(every)
+
+
 def user_of(m: Message) -> User:
     u = m.from_user
     name = " ".join(x for x in (u.first_name, u.last_name) if x) if u else ""
@@ -58,13 +92,9 @@ async def main() -> None:
     async def send(chat_id: int, text: str) -> None:
         await bot.send_message(chat_id, text)
 
-    flow = Flow(
-        store,
-        questions,
-        send,
-        make_fetch(env("SITE_URL", "https://m3dn1k.tech").rstrip("/"), env("LEAD_PULL_SECRET")),
-        owner_username=env("OWNER_USERNAME", "m3dn1kkk"),
-    )
+    site = env("SITE_URL", "https://m3dn1k.tech").rstrip("/")
+    secret = env("LEAD_PULL_SECRET")
+    flow = Flow(store, questions, send, make_fetch(site, secret), owner_username=env("OWNER_USERNAME", "m3dn1kkk"))
     dp = Dispatcher()
     private = F.chat.type == "private"
 
@@ -87,7 +117,16 @@ async def main() -> None:
     me = await bot.get_me()
     log.info("polling as @%s, questions=%d, owner=%s", me.username, len(questions), "set" if store.owner() else "unset")
     await bot.delete_webhook(drop_pending_updates=False)
-    await dp.start_polling(bot, allowed_updates=["message"])
+    poller = None
+    if site and secret:
+        every = max(10.0, float(env("POLL_SECONDS", "30") or 30))
+        poller = asyncio.create_task(poll_site(*make_queue(site, secret), send, store, every))
+        log.info("site poll every %ss", int(every))
+    try:
+        await dp.start_polling(bot, allowed_updates=["message"])
+    finally:
+        if poller:
+            poller.cancel()
 
 
 if __name__ == "__main__":

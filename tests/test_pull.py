@@ -91,6 +91,48 @@ def main() -> int:
         assert req(base, "/api/lead", {"pain": "x"}, {"X-Forwarded-For": "6.6.6.6"})[0] == 429
         assert req(base, "/api/lead", {"pain": "x"}, {"X-Forwarded-For": "7.7.7.7"})[0] == 200
         assert req(base, "/api/lead", {"pain": ""}, {"X-Forwarded-For": "8.8.8.8"})[0] == 400
+
+        # on-site form: answers + contact -> ready lead, no Telegram hop
+        server._lead_hits.clear()
+        form = {"pain": "сводим отчёт из трёх таблиц", "lang": "en", "contact": "@client",
+                "answers": {"who": "owner", "tried": "macros", "when": "next week", "junk": "dropped"}}
+        code, out = req(base, "/api/lead", form, {"X-Forwarded-For": "9.9.9.1"})
+        assert code == 200 and out.get("ok") and "url" not in out, (code, out)
+        assert req(base, "/api/lead", dict(form, contact="  "), {"X-Forwarded-For": "9.9.9.2"}) == (400, {"error": "bad contact"})
+        assert req(base, "/api/lead", dict(form, contact="x" * (lead.CONTACT_MAX + 1)), {"X-Forwarded-For": "9.9.9.3"})[0] == 400
+        assert req(base, "/api/lead", dict(form, pain="x" * (lead.PAIN_MAX + 1)), {"X-Forwarded-For": "9.9.9.4"})[0] == 400
+        long_ans = dict(form, answers={"who": "x" * (lead.ANSWER_MAX + 1)})
+        assert req(base, "/api/lead", long_ans, {"X-Forwarded-For": "9.9.9.5"})[0] == 400
+        assert req(base, "/api/lead", form, {"User-Agent": "python-requests/2.31"})[0] == 403
+        # honeypot: looks fine to the bot, nothing is stored
+        code, out = req(base, "/api/lead", dict(form, contact="@spam", website="http://spam"), {"X-Forwarded-For": "9.9.9.6"})
+        assert code == 200 and out == {"ok": True}, (code, out)
+        code, out = req(base, "/api/lead", dict(form, contact="mail@x.io", answers={}), {"X-Forwarded-For": "9.9.9.7"})
+        assert code == 200, (code, out)
+
+        # ready queue is behind the secret
+        assert req(base, "/api/leads/ready")[0] == 404
+        assert req(base, "/api/leads/ready", headers={"X-Lead-Secret": "nope"})[0] == 404
+        assert req(base, "/api/leads/ack", {"ids": [1]}, {"X-Lead-Secret": "nope"})[0] == 404
+        code, out = req(base, "/api/leads/ready", headers={"X-Lead-Secret": SECRET})
+        assert code == 200, (code, out)
+        ready = out["leads"]
+        assert [r["contact"] for r in ready] == ["@client", "mail@x.io"], ready
+        first = ready[0]
+        assert first["pain"] == form["pain"] and first["lang"] == "en", first
+        assert first["answers"] == {"who": "owner", "tried": "macros", "when": "next week"}, first
+        assert "@spam" not in json.dumps(ready)
+        # not acked yet -> still there on the next poll (nothing lost if the bot fails to send)
+        assert len(req(base, "/api/leads/ready", headers={"X-Lead-Secret": SECRET})[1]["leads"]) == 2
+        code, out = req(base, "/api/leads/ack", {"ids": [first["id"]]}, {"X-Lead-Secret": SECRET})
+        assert code == 200 and out == {"acked": 1}, (code, out)
+        left = req(base, "/api/leads/ready", headers={"X-Lead-Secret": SECRET})[1]["leads"]
+        assert [r["contact"] for r in left] == ["mail@x.io"], left
+        # ack is idempotent and ignores junk
+        assert req(base, "/api/leads/ack", {"ids": [first["id"], "x", None]}, {"X-Lead-Secret": SECRET}) == (200, {"acked": 0})
+        assert req(base, "/api/leads/ack", {"ids": "1"}, {"X-Lead-Secret": SECRET})[0] == 400
+        # draft code leads never show up in the ready queue
+        assert all(r["contact"] for r in left)
     finally:
         httpd.shutdown()
         server._lead_hits.clear()

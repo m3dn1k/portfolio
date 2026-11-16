@@ -7,6 +7,7 @@ import logging
 import re
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Awaitable, Callable
 
@@ -15,6 +16,8 @@ log = logging.getLogger("lead-bot")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ANSWER_MAX = 1000
 LABELS = {"pain": "Задача", "who": "Роль", "tried": "Пробовали", "when": "Срок"}
+MSK = timezone(timedelta(hours=3), "МСК")  # fixed offset, no tzdata needed in the image
+LANGS = {"ru": "RU", "en": "EN", "zh": "ZH"}
 
 HELLO = "Привет! Это бот заявок Ильи Медникова."
 HELLO_LEAD = HELLO + "\nВаша заявка с сайта:\n«{pain}»\n\nЗадам три коротких вопроса, и Илья вам напишет."
@@ -86,6 +89,17 @@ class Store:
             p.write_text(secrets.token_urlsafe(12), encoding="utf-8")
             p.chmod(0o600)
         return p.read_text(encoding="utf-8").strip()
+
+    def sent_ids(self) -> set[int]:
+        try:
+            return {int(i) for i in json.loads((self.root / "sent.json").read_text(encoding="utf-8"))}
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return set()
+
+    def mark_sent(self, ids: set[int]) -> None:
+        # only the latest few hundred matter: they guard against re-sending when an ack is lost
+        keep = sorted(ids)[-500:]
+        (self.root / "sent.json").write_text(json.dumps(keep), encoding="utf-8")
 
     def park(self, card: str) -> None:
         with (self.root / "pending.jsonl").open("a", encoding="utf-8") as f:
@@ -212,3 +226,65 @@ class Flow:
         for key, answer in s.answers:
             lines.append(f"{LABELS.get(key, key)}: {answer}")
         return "\n".join(lines)
+
+
+def msk_time(iso: str) -> str:
+    try:
+        t = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return str(iso or "?")
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return t.astimezone(MSK).strftime("%d.%m.%Y %H:%M МСК")
+
+
+def form_card(row: dict) -> str:
+    """Owner card for a lead filled in right on the site."""
+    lang = LANGS.get(str(row.get("lang") or ""), str(row.get("lang") or "?"))
+    lines = [
+        "Новая заявка с сайта (форма)",
+        f"Контакт: {row.get('contact') or '?'}",
+        f"Язык: {lang} · {msk_time(row.get('created') or '')}",
+        "",
+        f"{LABELS['pain']}: {str(row.get('pain') or '').strip()}",
+    ]
+    answers = row.get("answers") if isinstance(row.get("answers"), dict) else {}
+    for key in ("who", "tried", "when"):
+        value = str(answers.get(key) or "").strip()
+        if value:
+            lines.append(f"{LABELS[key]}: {value}")
+    return "\n".join(lines)
+
+
+FetchReady = Callable[[], Awaitable[list]]
+Ack = Callable[[list], Awaitable[None]]
+
+
+async def poll_once(fetch_ready: FetchReady, ack: Ack, send: Send, store: Store) -> int:
+    """Deliver ready site leads to the owner, then ack them. Returns how many were delivered.
+
+    Nothing is acked unless it reached the owner, so a failed send or unknown owner means the
+    site keeps the lead for the next round. A lost ack can't double-send: sent ids are kept.
+    """
+    owner = store.owner()
+    if not owner:
+        return 0
+    rows = [r for r in (await fetch_ready() or []) if isinstance(r, dict) and isinstance(r.get("id"), int)]
+    if not rows:
+        return 0
+    sent = store.sent_ids()
+    done: list[int] = []
+    for row in rows:
+        if row["id"] not in sent:
+            try:
+                await send(owner, form_card(row))
+            except Exception as exc:
+                log.warning("form card send failed: %s", exc.__class__.__name__)
+                break
+            sent.add(row["id"])
+            store.mark_sent(sent)
+        done.append(row["id"])
+    if done:
+        await ack(done)
+        log.info("form leads delivered=%d", len(done))
+    return len(done)

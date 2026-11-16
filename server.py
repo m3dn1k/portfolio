@@ -127,6 +127,12 @@ class Handler(SimpleHTTPRequestHandler):
             with _lock:
                 self._json(200, load())
             return
+        if path == "/api/leads/ready":
+            if not pull_secret_ok(self.headers.get("X-Lead-Secret")):
+                self.send_error(404)
+                return
+            self._json(200, {"leads": lead.ready_leads()})
+            return
         if path.startswith("/api/lead/"):
             # private: the Telegram bot on another server pulls a form draft once
             if not pull_secret_ok(self.headers.get("X-Lead-Secret")):
@@ -152,6 +158,22 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(413, {"error": "too big"})
             return
         raw = self.rfile.read(max(n, 0)).decode("utf-8", "replace") if n else ""
+        if path == "/api/leads/ack":
+            if not pull_secret_ok(self.headers.get("X-Lead-Secret")):
+                self.send_error(404)
+                return
+            try:
+                ids = (json.loads(raw or "{}") or {}).get("ids") or []
+            except (json.JSONDecodeError, AttributeError):
+                self._json(400, {"error": "bad json"})
+                return
+            if not isinstance(ids, list):
+                self._json(400, {"error": "bad ids"})
+                return
+            n = lead.ack_leads(ids)
+            lead.log.info("ack %s", n)
+            self._json(200, {"acked": n})
+            return
         if path == "/api/lead":
             if is_bot(self.headers.get("User-Agent")):
                 self._json(403, {"error": "bot"})
@@ -205,6 +227,21 @@ def api_lead(raw: str) -> tuple[int, dict]:
         return 400, {"error": "bad json"}
     if not isinstance(body, dict):
         return 400, {"error": "bad json"}
+    if str(body.get("website") or "").strip():
+        # honeypot: a hidden field only bots fill; pretend all is fine
+        lead.log.info("form honeypot")
+        return 200, {"ok": True}
+    if "contact" in body:
+        answers = body.get("answers") if isinstance(body.get("answers"), dict) else {}
+        try:
+            token = lead.create_form_lead(
+                str(body.get("pain") or ""), str(body.get("lang") or "ru"), answers, str(body.get("contact") or "")
+            )
+        except ValueError as exc:
+            lead.log.warning("form 400 bad %s", exc)
+            return 400, {"error": "bad " + str(exc)}
+        lead.log.info("form ready token=%s lang=%s", token, body.get("lang") or "ru")
+        return 200, {"ok": True, "token": token}
     bot = lead.bot_username()
     try:
         token = lead.create_lead(str(body.get("pain") or ""), str(body.get("lang") or "ru"))

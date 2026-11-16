@@ -41,7 +41,14 @@ def main() -> int:
     assert "try-label" not in html
     assert "заглушка" not in html and "заглушка" not in js
     assert "Напишите пару слов, что достало" in html and "Напишите пару слов, что достало" in js
-    assert 'id="try-bot"' in html and "tryOpenBot" in js
+    # on-site form: task + 3 short answers + required contact; bot is a secondary link
+    assert 'id="try-bot"' not in html and "tryOpenBot" not in js
+    for key in ("tryWho", "tryTried", "tryWhen", "tryContact", "trySend", "tryTg", "tryNeedContact", "tryDone"):
+        assert f'"{key}"' in html or key in html, key
+    assert 'id="try-contact"' in html and "required" in html.split('id="try-contact"', 1)[1][:300]
+    assert 'name="website"' in html and "try-hp" in css
+    assert 'class="try-tg"' in html and 'href="https://t.me/m3dn1k_trrg_bot"' in html
+    assert "Принял! Скоро отвечу." in js and "Удобнее в Telegram" in js and "Отправить" in js
     assert "поле не должно быть пустым" not in html and "поле не должно быть пустым" not in js
     assert "Temporary placeholder" not in js and "临时占位" not in js
     assert "Напиши, что уже достало" not in html and "Напиши, что уже достало" not in js
@@ -135,7 +142,9 @@ def main() -> int:
 
     hrefs = re.findall(r'class="pill[^"]*" href="([^"]+)"', html)
     assert hrefs == ["tg://resolve?domain=m3dn1kkk", "https://github.com/m3dn1k"], hrefs
-    assert "https://t.me/" not in html
+    # the only t.me link is the lead bot; never the personal account, never a prefilled ?text=
+    assert re.findall(r"https://t\.me/[^\"?]+", html) == ["https://t.me/m3dn1k_trrg_bot"], re.findall(r"https://t\.me/[^\"?]+", html)
+    assert "t.me/m3dn1kkk" not in html and "?text=" not in html
     assert "tg://resolve?domain=m3dn1kkk&text=" not in html
     assert 'fetch("/api/lead"' in html
     assert 'action="/api/lead"' in html
@@ -149,7 +158,7 @@ def main() -> int:
     assert "в течение часа" in js
     assert "втечение" not in js
     assert "try-mic" in html
-    assert "try-send" in html
+    assert "try-submit" in html and "try-send" not in html
     assert "try-note" not in html
     assert "tryNote" not in js
     assert html.find("try-form") < html.find("try-kit")
@@ -170,7 +179,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=123"' in html
+    assert 'href="styles.css?v=124"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -179,9 +188,9 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=72" in html
+    assert "i18n.js?v=73" in html
     assert "tryApiErr" in js
-    assert "showErr(true)" in html
+    assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
     assert 'send.setAttribute("aria-busy", "true")' in html
     assert "document.hidden) clearInterval(timer)" not in html

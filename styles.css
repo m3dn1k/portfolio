@@ -2635,13 +2635,127 @@ a {
   }
 }
 
-/* lead form: "open the bot" button that replaces the old placeholder */
-.try-bot {
-  justify-self: start;
+/* lead form: task + three short answers + contact, all on the site */
+.try textarea {
+  min-height: 5.5rem;
+  padding-right: 60px;
+}
+
+.try-field.is-no-speech textarea {
+  padding-right: var(--s-4);
+}
+
+.try-mic {
+  right: var(--s-2);
+}
+
+.try-qs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.try-in {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid rgb(26 33 41 / 0.08);
+  border-radius: 12px;
+  background: #c8d0db;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  appearance: none;
+}
+
+.try-in::placeholder {
+  color: var(--muted);
+}
+
+.try-in:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.try-in[aria-invalid="true"] {
+  border-color: var(--ink);
+}
+
+.try-in-wide {
+  grid-column: 1 / -1;
+}
+
+.try-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.try-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+}
+
+.try-submit {
   min-height: 44px;
   padding: var(--s-3) var(--s-5);
 }
 
-.try-bot[hidden] {
+.try-submit[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.try-tg {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.try-tg:hover {
+  color: var(--ink);
+}
+
+.try-msg {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.try-done {
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-tile);
+  background: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.try-msg[hidden],
+.try-done[hidden],
+#try-form[hidden] {
   display: none;
+}
+
+@media (max-width: 767px) {
+  .try-qs {
+    grid-template-columns: 1fr;
+  }
+
+  .try-in {
+    font-size: 16px; /* iOS Safari won't zoom into the field */
+  }
 }

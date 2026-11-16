@@ -15,6 +15,9 @@ DATA = ROOT / "data"
 DB = DATA / "leads.db"
 QUESTIONS = ROOT / "bot_questions.json"
 PAIN_MAX = 280
+ANSWER_MAX = 300
+CONTACT_MAX = 120
+FORM_KEYS = ("who", "tried", "when")
 # ponytail: one lock + WAL; split processes already (http / bot), connection-per-call if writers stall
 _lock = threading.Lock()
 log = logging.getLogger("funnel")
@@ -111,6 +114,10 @@ def init() -> None:
                 );
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(leads)")}
+            for col, ddl in (("contact", "TEXT"), ("form_json", "TEXT"), ("delivered", "TEXT")):
+                if col not in cols:
+                    conn.execute(f"ALTER TABLE leads ADD COLUMN {col} {ddl}")
             conn.commit()
         finally:
             conn.close()
@@ -163,6 +170,80 @@ def get_lead(token: str) -> dict | None:
         try:
             row = conn.execute("SELECT * FROM leads WHERE token = ?", (token,)).fetchone()
             return dict(row) if row else None
+        finally:
+            conn.close()
+
+
+def create_form_lead(pain: str, lang: str, answers: dict, contact: str) -> str:
+    """A full lead from the on-site form: waits as 'ready' until the bot acks delivery."""
+    pain = (pain or "").strip()
+    contact = (contact or "").strip()
+    if not pain or len(pain) > PAIN_MAX:
+        raise ValueError("pain")
+    if not contact or len(contact) > CONTACT_MAX:
+        raise ValueError("contact")
+    clean = {}
+    for k in FORM_KEYS:
+        v = str((answers or {}).get(k) or "").strip()
+        if len(v) > ANSWER_MAX:
+            raise ValueError(k)
+        if v:
+            clean[k] = v
+    if lang not in ("ru", "en", "zh"):
+        lang = "ru"
+    token = new_token()
+    now = datetime.now(timezone.utc).isoformat()
+    with _lock:
+        conn = _conn()
+        try:
+            conn.execute(
+                "INSERT INTO leads (token, pain, lang, status, created, contact, form_json) VALUES (?,?,?,?,?,?,?)",
+                (token, pain, lang, "ready", now, contact, json.dumps(clean, ensure_ascii=False)),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return token
+
+
+def ready_leads(limit: int = 20) -> list[dict]:
+    """Form leads not yet delivered by the bot (at-least-once: they stay until acked)."""
+    init()
+    with _lock:
+        conn = _conn()
+        try:
+            rows = conn.execute(
+                "SELECT id, pain, lang, created, contact, form_json FROM leads WHERE status = 'ready' ORDER BY id LIMIT ?",
+                (limit,),
+            ).fetchall()
+        finally:
+            conn.close()
+    out = []
+    for r in rows:
+        try:
+            answers = json.loads(r["form_json"] or "{}")
+        except json.JSONDecodeError:
+            answers = {}
+        out.append({"id": r["id"], "pain": r["pain"], "lang": r["lang"], "created": r["created"],
+                    "contact": r["contact"] or "", "answers": answers})
+    return out
+
+
+def ack_leads(ids: list) -> int:
+    ids = [int(i) for i in ids if isinstance(i, int) or (isinstance(i, str) and i.isdigit())][:100]
+    if not ids:
+        return 0
+    now = datetime.now(timezone.utc).isoformat()
+    with _lock:
+        conn = _conn()
+        try:
+            q = ",".join("?" * len(ids))
+            cur = conn.execute(
+                f"UPDATE leads SET status = 'delivered', delivered = ? WHERE status = 'ready' AND id IN ({q})",
+                (now, *ids),
+            )
+            conn.commit()
+            return cur.rowcount
         finally:
             conn.close()
 
