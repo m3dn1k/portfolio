@@ -6,7 +6,7 @@
   <title>Илья Медников. Избавляю бизнес от рутины</title>
   <meta name="description" content="Автоматизация операционки: разбор процесса, сборка на том что уже стоит, алерт в Telegram. Без новой CRM и без человека в штат." />
   <meta name="theme-color" content="#e6ebf1" />
-  <link rel="stylesheet" href="styles.css?v=126" />
+  <link rel="stylesheet" href="styles.css?v=127" />
   <script>
     try {
       var q = new URLSearchParams(location.search).get("lang");
@@ -275,24 +275,15 @@
         <p class="try-done" id="try-done" role="status" hidden><span class="try-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></span><span data-i18n="tryDone">Принял! Скоро отвечу.</span></p>
       </div>
       <aside class="try-kit" aria-labelledby="try-kit-title">
-        <h3 id="try-kit-title" data-i18n="tryKit">С чем обычно приходят</h3>
-        <div class="try-kit-cols" aria-hidden="true">
-          <span data-i18n="tryKitP">Было</span>
-          <span data-i18n="tryKitS">Стало</span>
-        </div>
-        <ul>
-          <li>
-            <span class="try-hit-p" data-i18n="tryHit1p">Каждую неделю сводят одни и те же таблицы руками</span>
-            <span class="try-hit-s" data-i18n="tryHit1s">Отчёт собирается сам из тех же таблиц</span>
-          </li>
-          <li>
-            <span class="try-hit-p" data-i18n="tryHit2p">О сбоях узнают от клиентов</span>
-            <span class="try-hit-s" data-i18n="tryHit2s">Алерт в Telegram раньше, чем позвонит клиент</span>
-          </li>
-          <li>
-            <span class="try-hit-p" data-i18n="tryHit3p">Заявки и статусы теряются в чатах и Excel</span>
-            <span class="try-hit-s" data-i18n="tryHit3s">Бот с простой админкой, без новой CRM</span>
-          </li>
+        <h3 id="try-kit-title" data-i18n="tryKit">Например</h3>
+        <p class="try-kit-sub" id="try-kit-sub" data-i18n="tryKitSub">Нажмите, и задача подставится в форму. Текст можно поправить</p>
+        <ul class="try-ex" aria-describedby="try-kit-sub">
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip1">Каждую неделю сводим отчёт из трёх таблиц</span></button></li>
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip2">Заявки с сайта теряются в почте</span></button></li>
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip3">О сбоях узнаём от клиентов</span></button></li>
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip4">Менеджеры руками переносят данные в CRM</span></button></li>
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip5">Нужен бот для записи клиентов</span></button></li>
+          <li><button type="button" class="try-chip" aria-pressed="false" aria-controls="try-pain"><span class="try-chip-mark" aria-hidden="true"></span><span data-i18n="tryChip6">Хотим ассистента, который отвечает по нашей базе</span></button></li>
         </ul>
       </aside>
     </section>
@@ -359,7 +350,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=75"></script>
+  <script src="i18n.js?v=76"></script>
   <script src="live.js?v=3"></script>
   <script>
     (function () {
@@ -631,5 +622,38 @@
       }
     })();
   </script>
+    <script>
+      (function () {
+        var pain = document.getElementById("try-pain");
+        var chips = document.querySelectorAll(".try-chip");
+        if (!pain || !chips.length) return;
+        var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function mark(btn) {
+          chips.forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
+        }
+        chips.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var text = btn.textContent.trim();
+            pain.value = text;
+            pain.dispatchEvent(new Event("input", { bubbles: true }));
+            mark(btn);
+            // the field may be off-screen (mobile: the chips sit below the form)
+            var box = pain.getBoundingClientRect();
+            if (box.top < 70 || box.bottom > window.innerHeight) {
+              pain.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+            }
+            pain.focus({ preventScroll: true });
+            pain.setSelectionRange(text.length, text.length);
+          });
+        });
+        // once the visitor edits the text, the chip is no longer "the" task
+        pain.addEventListener("input", function (e) {
+          if (!e.isTrusted) return;
+          chips.forEach(function (c) {
+            if (c.textContent.trim() !== pain.value.trim()) c.setAttribute("aria-pressed", "false");
+          });
+        });
+      })();
+    </script>
 </body>
 </html>

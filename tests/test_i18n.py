@@ -170,9 +170,14 @@ def main() -> int:
     assert "case1lead" in js
     assert "case1t" not in js
     assert "bench.png" not in html
-    assert "С чем обычно приходят" in html and "Часто бывает так" not in html
+    # right of the form: example-task chips that fill the task field
+    assert "С чем обычно приходят" not in html and "Часто бывает так" not in html
+    assert "tryHit1p" not in js and "tryKitP" not in js and "try-hit" not in css
+    assert html.count('class="try-chip"') == 6 and 'aria-controls="try-pain"' in html
+    assert all(f"tryChip{i}" in js for i in range(1, 7)) and "tryKitSub" in js
+    assert "Каждую неделю сводим отчёт из трёх таблиц" in html and "scrollIntoView" in html
+    assert '.try-chip[aria-pressed="true"]' in css and ".try-chip:focus-visible" in css
     assert "Уже делал" not in html
-    assert "tryHit1p" in js
     assert "calc(100% - 48px)" in css
     assert "calc(100% - 96px)" in css
     assert "SpeechRecognition" in html
@@ -181,7 +186,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=126"' in html
+    assert 'href="styles.css?v=127"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -190,7 +195,7 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=75" in html
+    assert "i18n.js?v=76" in html
     assert "tryApiErr" in js
     assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
