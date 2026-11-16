@@ -6,7 +6,7 @@
   <title>Илья Медников. Избавляю бизнес от рутины</title>
   <meta name="description" content="Автоматизация операционки: разбор процесса, сборка на том что уже стоит, алерт в Telegram. Без новой CRM и без человека в штат." />
   <meta name="theme-color" content="#e6ebf1" />
-  <link rel="stylesheet" href="styles.css?v=124" />
+  <link rel="stylesheet" href="styles.css?v=125" />
   <script>
     try {
       var q = new URLSearchParams(location.search).get("lang");
@@ -231,8 +231,8 @@
       <div class="try-main">
         <h2 data-i18n="tryTitle">Первый разбор бесплатно</h2>
         <div class="try-lead">
-          <p data-i18n="tryLead1">Напишите или надиктуйте, что уже достало.</p>
-          <p data-i18n="tryLead2">Бот задаст пару вопросов, я свяжусь в течение часа, разберём процесс и решим, что делать.</p>
+          <p data-i18n="tryLead1">Что хотите автоматизировать или что уже достало?</p>
+          <p data-i18n="tryLead2">Опишите задачу и оставьте контакт, отвечу сам</p>
         </div>
         <form id="try-form" action="/api/lead" method="post" novalidate>
           <div class="try-field">
@@ -248,19 +248,31 @@
             </p>
           </div>
           <div class="try-qs">
-            <input class="try-in" name="who" maxlength="300" autocomplete="organization-title" data-i18n-aria="tryWho" aria-label="Кто вы в компании" data-i18n-placeholder="tryWho" placeholder="Кто вы в компании" />
-            <input class="try-in" name="when" maxlength="300" data-i18n-aria="tryWhen" aria-label="Когда нужен результат" data-i18n-placeholder="tryWhen" placeholder="Когда нужен результат" />
-            <input class="try-in try-in-wide" name="tried" maxlength="300" data-i18n-aria="tryTried" aria-label="Что уже пробовали" data-i18n-placeholder="tryTried" placeholder="Что уже пробовали" />
-            <input class="try-in try-in-wide" id="try-contact" name="contact" maxlength="120" required autocomplete="email" data-i18n-aria="tryContact" aria-label="Telegram, почта или телефон" data-i18n-placeholder="tryContact" placeholder="Telegram, почта или телефон" />
-            <input class="try-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <label class="try-fl">
+              <input class="try-in" name="who" maxlength="300" autocomplete="organization-title" placeholder=" " />
+              <span data-i18n="tryWho">Кто вы в компании</span>
+            </label>
+            <label class="try-fl">
+              <input class="try-in" name="when" maxlength="300" autocomplete="off" placeholder=" " />
+              <span data-i18n="tryWhen">Когда нужен результат</span>
+            </label>
+            <label class="try-fl try-fl-wide">
+              <input class="try-in" name="tried" maxlength="300" autocomplete="off" placeholder=" " />
+              <span data-i18n="tryTried">Что уже пробовали</span>
+            </label>
           </div>
-          <div class="try-actions">
+          <div class="try-contact-row">
+            <label class="try-fl try-fl-contact">
+              <input class="try-in" id="try-contact" name="contact" maxlength="120" required autocomplete="email" aria-describedby="try-msg" placeholder=" " />
+              <span data-i18n="tryContact">Telegram, почта или телефон</span>
+            </label>
             <button class="pill try-submit" type="submit" data-i18n="trySend">Отправить</button>
-            <a class="try-tg" id="try-tg" href="https://t.me/m3dn1k_trrg_bot" target="_blank" rel="noopener" data-i18n="tryTg">Удобнее в Telegram</a>
           </div>
           <p class="try-msg" id="try-msg" role="status" hidden></p>
+          <input class="try-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <a class="try-tg" id="try-tg" href="https://t.me/m3dn1k_trrg_bot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7 13.3l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.5c.8-.3 1.6.2 1.3 1.1z"/></svg><span data-i18n="tryTg">Удобнее в Telegram</span></a>
         </form>
-        <p class="try-done" id="try-done" role="status" hidden data-i18n="tryDone">Принял! Скоро отвечу.</p>
+        <p class="try-done" id="try-done" role="status" hidden><span class="try-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></span><span data-i18n="tryDone">Принял! Скоро отвечу.</span></p>
       </div>
       <aside class="try-kit" aria-labelledby="try-kit-title">
         <h3 id="try-kit-title" data-i18n="tryKit">Часто бывает так</h3>
@@ -347,7 +359,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=73"></script>
+  <script src="i18n.js?v=74"></script>
   <script src="live.js?v=3"></script>
   <script>
     (function () {

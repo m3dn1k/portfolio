@@ -154,7 +154,9 @@ def main() -> int:
     assert "avatar-eye" not in css and "avatar-pupil" not in css
     assert "resize: none" in css
     assert "::-webkit-resizer" in css
-    assert "Бот задаст пару вопросов" in js
+    assert "Что хотите автоматизировать или что уже достало?" in html and "Опишите задачу и оставьте контакт, отвечу сам" in html
+    assert "Бот задаст пару вопросов" not in html and "Напишите или надиктуйте" not in html
+    assert "try-fl" in html and ":placeholder-shown" in css and "try-contact-row" in html
     assert "в течение часа" in js
     assert "втечение" not in js
     assert "try-mic" in html
@@ -179,7 +181,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=124"' in html
+    assert 'href="styles.css?v=125"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -188,7 +190,7 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=73" in html
+    assert "i18n.js?v=74" in html
     assert "tryApiErr" in js
     assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
