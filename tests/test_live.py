@@ -2,6 +2,10 @@
 import json
 import sys
 import tempfile
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,6 +34,7 @@ def main() -> int:
     check_bots()
     check_dedupe()
     check_http()
+    check_public()
     print("ok")
     return 0
 
@@ -116,6 +121,49 @@ def check_http() -> None:
     finally:
         httpd.shutdown()
         server._seen.clear()
+
+
+def check_public() -> None:
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % httpd.server_address[1]
+
+    def get(path: str):
+        req = urllib.request.Request(base + path, headers={"User-Agent": CHROME})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.headers.get("Content-Type") or "", r.headers.get("Cache-Control") or "", r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, "", "", b""
+
+    try:
+        for hidden in ("/.env", "/.env.example", "/.git/config", "/server.py", "/lead-bot/.env.example", "/data/stats.json"):
+            assert get(hidden)[0] == 404, hidden
+        status, ctype, cache, body = get("/")
+        assert status == 200 and b"og-ru.jpg" in body and b"<title>\xd0" in body, status
+        assert "no-cache" in cache
+        status, ctype, cache, body = get("/?lang=en")
+        assert status == 200, status
+        assert b'property="og:image" content="https://m3dn1k.tech/img/og-en.jpg"' in body
+        assert b"<title>Ilya Mednikov" in body
+        assert b'<html lang="en"' in body
+        assert b"og-ru.jpg" in body  # JSON-LD stays on the canonical Russian entity
+        status, ctype, cache, body = get("/?lang=zh")
+        assert b'<html lang="zh-CN"' in body
+        assert "伊利亚".encode() in body
+        assert b'content="https://m3dn1k.tech/img/og-ru.jpg"' in body
+        status, ctype, cache, body = get("/?lang=nope")
+        assert b"<title>Ilya Mednikov" not in body
+        status, ctype, cache, body = get("/fonts/manrope-latin.woff2")
+        assert status == 200 and ctype.startswith("font/woff2"), ctype
+        assert "max-age=604800" in cache
+        status, ctype, cache, body = get("/img/avatar.webp")
+        assert status == 200 and ctype.startswith("image/webp"), ctype
+        status, ctype, cache, _body = get("/styles.css?v=128")
+        assert status == 200 and "immutable" in cache
+        assert get("/api/stats")[0] == 200
+    finally:
+        httpd.shutdown()
 
 
 if __name__ == "__main__":

@@ -389,6 +389,23 @@ function stabilize() {
   });
 }
 
+function putMeta(sel, value) {
+  var el = document.querySelector(sel);
+  if (el && value) el.setAttribute("content", value);
+}
+
+function syncShareMeta(lang, pack) {
+  putMeta('meta[property="og:title"]', pack.title);
+  putMeta('meta[property="og:description"]', pack.desc);
+  putMeta('meta[property="og:image:alt"]', pack.title);
+  putMeta('meta[name="twitter:title"]', pack.title);
+  putMeta('meta[name="twitter:description"]', pack.desc);
+  putMeta('meta[property="og:locale"]', lang === "zh" ? "zh_CN" : lang === "en" ? "en_US" : "ru_RU");
+  var img = lang === "en" ? "https://m3dn1k.tech/img/og-en.jpg" : "https://m3dn1k.tech/img/og-ru.jpg";
+  putMeta('meta[property="og:image"]', img);
+  putMeta('meta[name="twitter:image"]', img);
+}
+
 function applyLang(lang) {
   if (LANGS.indexOf(lang) < 0) lang = "ru";
   var pack = I18N[lang];
@@ -397,6 +414,7 @@ function applyLang(lang) {
   document.title = pack.title;
   var meta = document.querySelector('meta[name="description"]');
   if (meta) meta.setAttribute("content", pack.desc);
+  syncShareMeta(lang, pack);
   document.querySelectorAll("[data-i18n]").forEach(function (el) {
     var key = el.getAttribute("data-i18n");
     if (pack[key] != null) el.textContent = pack[key];
@@ -431,5 +449,13 @@ applyLang(readLang());
 document.getElementById("lang-switch").addEventListener("click", function (e) {
   var btn = e.target.closest("[data-lang]");
   if (!btn) return;
-  applyLang(btn.getAttribute("data-lang"));
+  var lang = btn.getAttribute("data-lang");
+  applyLang(lang);
+  try {
+    var url = new URL(location.href);
+    if (lang === "ru") url.searchParams.delete("lang");
+    else url.searchParams.set("lang", lang);
+    var next = url.pathname + url.search + url.hash;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(null, "", next);
+  } catch (err) {}
 });

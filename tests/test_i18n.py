@@ -63,9 +63,10 @@ def main() -> int:
     assert "case-metrics" in html
     assert html.find("</figure>") < html.find('class="case-copy"') < html.find('class="case-metrics"')
     assert 'class="metrics"' not in html
-    assert html.count("img/case1-") == 1
-    assert "case1-1.png" not in html and "case1-2.png" in html
+    assert "case1-1.png" not in html and html.count("case1-2.png") == 1
+    assert "case1-2.webp" in html and "case1-2-800.webp" in html
     assert (root / "img" / "case1-2.png").is_file()
+    assert (root / "img" / "case1-2.webp").is_file()
     assert "case-dots" not in html
     assert 'data-shots>' not in html and "data-shots=" not in html
     assert "case1alt3" not in js
@@ -186,7 +187,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=127"' in html
+    assert 'href="styles.css?v=128"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -195,7 +196,7 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=76" in html
+    assert "i18n.js?v=77" in html
     assert "tryApiErr" in js
     assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
