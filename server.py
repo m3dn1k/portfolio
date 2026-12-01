@@ -3,14 +3,20 @@ from __future__ import annotations
 
 import hmac
 import json
+import mimetypes
 import os
 import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 import lead
 
@@ -48,6 +54,80 @@ def lead_allowed(ip: str, now: float | None = None) -> bool:
             return False
         hits.append(now)
         return True
+
+
+def _attr(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _set_meta(html: str, attr: str, name: str, value: str) -> str:
+    pat = rf'(<meta {attr}="{re.escape(name)}" content=")[^"]*(")'
+    return re.sub(pat, lambda m: m.group(1) + _attr(value) + m.group(2), html, count=1)
+
+
+def i18n_share(lang: str) -> dict[str, str] | None:
+    """Title and description already written in i18n.js. Social crawlers do not run that script."""
+    if lang not in ("en", "zh"):
+        return None
+    text = (ROOT / "i18n.js").read_text(encoding="utf-8")
+    block = re.search(rf"\b{lang}:\s*\{{(.*?)\n  \}}", text, re.S)
+    if not block:
+        return None
+    out: dict[str, str] = {}
+    for key in ("title", "desc"):
+        found = re.search(rf'\b{key}:\s*"((?:\\.|[^"\\])*)"', block.group(1))
+        if not found:
+            return None
+        out[key] = json.loads('"' + found.group(1) + '"')
+    return out
+
+
+def localized_index(raw_path: str) -> bytes | None:
+    qs = urllib.parse.parse_qs(urllib.parse.urlparse(raw_path).query)
+    lang = (qs.get("lang") or ["ru"])[0]
+    pack = i18n_share(lang)
+    if not pack:
+        return None
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html_lang = "zh-CN" if lang == "zh" else "en"
+    locale = "zh_CN" if lang == "zh" else "en_US"
+    html = html.replace('<html lang="ru"', f'<html lang="{html_lang}"', 1)
+    html = re.sub(r"<title>[^<]*</title>", "<title>" + _attr(pack["title"]) + "</title>", html, count=1)
+    html = _set_meta(html, "name", "description", pack["desc"])
+    html = _set_meta(html, "property", "og:title", pack["title"])
+    html = _set_meta(html, "property", "og:description", pack["desc"])
+    html = _set_meta(html, "property", "og:image:alt", pack["title"])
+    html = _set_meta(html, "property", "og:locale", locale)
+    html = _set_meta(html, "name", "twitter:title", pack["title"])
+    html = _set_meta(html, "name", "twitter:description", pack["desc"])
+    if lang == "en":
+        html = _set_meta(html, "property", "og:image", "https://m3dn1k.tech/img/og-en.jpg")
+        html = _set_meta(html, "name", "twitter:image", "https://m3dn1k.tech/img/og-en.jpg")
+    return html.encode("utf-8")
+
+
+def blocked_path(path: str) -> bool:
+    parts = [urllib.parse.unquote(p) for p in path.split("/") if p]
+    if any(p.startswith(".") for p in parts):
+        return True
+    leaf = parts[-1] if parts else ""
+    if leaf.endswith((".py", ".db")) or ".env" in leaf:
+        return True
+    return path == "/data" or path.startswith("/data/")
+
+
+_ASSET_CACHE = {
+    "css": "public, max-age=31536000, immutable",
+    "js": "public, max-age=31536000, immutable",
+    "woff2": "public, max-age=604800",
+    "png": "public, max-age=604800",
+    "jpg": "public, max-age=604800",
+    "jpeg": "public, max-age=604800",
+    "webp": "public, max-age=604800",
+    "svg": "public, max-age=604800",
+    "ico": "public, max-age=604800",
+    "webmanifest": "public, max-age=86400",
+}
 
 
 def pull_secret_ok(given: str | None) -> bool:
@@ -112,6 +192,27 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def end_headers(self) -> None:
+        sent = b"".join(self._headers_buffer).lower()
+        if self.command in ("GET", "HEAD") and b"cache-control:" not in sent:
+            path = urllib.parse.urlparse(self.path).path
+            leaf = path.rsplit("/", 1)[-1]
+            ext = leaf.rsplit(".", 1)[-1].lower() if "." in leaf else ""
+            cache = _ASSET_CACHE.get(ext)
+            if cache:
+                self.send_header("Cache-Control", cache)
+            elif ext == "html" or path in ("/", "/index.html"):
+                self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def _html(self, body: bytes) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _json(self, code: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -145,9 +246,14 @@ class Handler(SimpleHTTPRequestHandler):
             lead.log.info("pull ok lang=%s", row["lang"])
             self._json(200, row)
             return
-        if path.startswith("/data/") or path.endswith((".py", ".db", ".env")):
+        if blocked_path(path):
             self.send_error(404)
             return
+        if path in ("/", "/index.html"):
+            body = localized_index(self.path)
+            if body is not None:
+                self._html(body)
+                return
         super().do_GET()
 
     def do_POST(self) -> None:
