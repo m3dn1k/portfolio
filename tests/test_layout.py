@@ -363,7 +363,11 @@ def main() -> int:
         else:
             raise RuntimeError("page not complete")
         cdp.eval(
-            "Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r })))",
+            "(() => { document.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager' });"
+            " return Promise.all([...document.images].map(i => new Promise(r => {"
+            " if (i.complete && i.naturalWidth) { r(); return; }"
+            " i.addEventListener('load', r, {once:true}); i.addEventListener('error', r, {once:true});"
+            " if (i.complete) r(); }))); })()",
             True,
         )
         screens = [(w, HEIGHT) for w in WIDTHS] + list(SCREENS)

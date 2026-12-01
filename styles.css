@@ -572,6 +572,15 @@ a {
   font: inherit;
 }
 
+.hero-avatar picture,
+.case-shots picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .hero-avatar img {
   position: absolute;
   inset: 0;
@@ -580,7 +589,6 @@ a {
   height: 100%;
   object-fit: contain;
   object-position: center;
-  transition: opacity 0.12s ease;
 }
 
 .hero-avatar img.hero-avatar-wink {
@@ -1538,6 +1546,10 @@ a {
 
   .try-err:not([hidden]) {
     transition: opacity 1s ease;
+  }
+
+  .hero-avatar img {
+    transition: opacity 0.12s ease;
   }
 
   .case-shots img {
