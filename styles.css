@@ -2955,3 +2955,46 @@ a {
     transition: none;
   }
 }
+
+/* --- cases 4-5: screenshot cards with metrics and several links --- */
+.case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-5);
+  margin: var(--s-4) 0 0;
+}
+
+.case-actions .case-gh {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  .work .case-shot {
+    grid-column: 1 / -1;
+  }
+
+  .case-shot .case-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+}
+
+@media (max-width: 767px) {
+  .case-actions .case-gh {
+    padding: var(--s-3) 0;
+  }
+}
+
+.case-shots picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* case 5 without metric tiles: keep the copy vertically centred next to the screenshot */
+@media (min-width: 768px) {
+  .case-nomx .case-copy {
+    justify-content: center;
+  }
+}

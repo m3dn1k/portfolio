@@ -144,7 +144,7 @@ def main() -> int:
     hrefs = re.findall(r'class="pill[^"]*" href="([^"]+)"', html)
     assert hrefs == ["tg://resolve?domain=m3dn1kkk", "https://github.com/m3dn1k"], hrefs
     # the only t.me link is the lead bot; never the personal account, never a prefilled ?text=
-    assert re.findall(r"https://t\.me/[^\"?]+", html) == ["https://t.me/m3dn1k_trrg_bot"], re.findall(r"https://t\.me/[^\"?]+", html)
+    assert re.findall(r"https://t\.me/[^\"?]+", html) == ["https://t.me/TheMrSteam", "https://t.me/m3dn1k_trrg_bot"], re.findall(r"https://t\.me/[^\"?]+", html)
     assert "t.me/m3dn1kkk" not in html and "?text=" not in html
     assert "tg://resolve?domain=m3dn1kkk&text=" not in html
     assert 'fetch("/api/lead"' in html
@@ -187,7 +187,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=128"' in html
+    assert 'href="styles.css?v=129"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -196,7 +196,7 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=77" in html
+    assert "i18n.js?v=78" in html
     assert "tryApiErr" in js
     assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
@@ -280,8 +280,17 @@ def main() -> int:
     assert not (root / "img" / "case2-1.png").exists()
     assert not (root / "img" / "case3-1.png").exists()
     assert html.count("case-plain") == 2
-    assert html.count('class="case-top"') + html.count('class="case-top ') == 3 or html.count("case-top") == 3
+    assert html.count("case-top") == 5
     assert html.count('class="case') >= 3
+
+    # cases 4-5: screenshot cards (gamenews, darya.beauty)
+    assert html.count("case case-shot") == 2
+    for key in ("case4a", "case4lead", "case4m3v", "case4alt", "case5a", "case5lead", "case5alt", "caseTg", "caseLive"):
+        assert key in js, key
+    assert "https://t.me/TheMrSteam" in html and "https://github.com/m3dn1k/gamenews" in html
+    assert 'href="https://darya.beauty"' in html and "github.com/m3dn1k/darya" not in html
+    for name in ("case4-1", "case5-1"):
+        assert (root / "img" / f"{name}.png").exists() and (root / "img" / f"{name}.webp").exists(), name
 
     assert "до полного ответа" in html and "до полного ответа" in js
     assert "от вопроса до развёрнутого ответа" not in html and "от вопроса до развёрнутого ответа" not in js
