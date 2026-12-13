@@ -174,8 +174,9 @@ def get_lead(token: str) -> dict | None:
             conn.close()
 
 
-def create_form_lead(pain: str, lang: str, answers: dict, contact: str) -> str:
-    """A full lead from the on-site form: waits as 'ready' until the bot acks delivery."""
+def create_form_lead(pain: str, lang: str, answers: dict, contact: str, status: str = "ready") -> str:
+    """A full lead from the on-site form: waits as 'ready' until the bot acks delivery.
+    status='suspect' keeps a spam-looking lead stored but out of the bot's ready queue."""
     pain = (pain or "").strip()
     contact = (contact or "").strip()
     if not pain or len(pain) > PAIN_MAX:
@@ -191,6 +192,8 @@ def create_form_lead(pain: str, lang: str, answers: dict, contact: str) -> str:
             clean[k] = v
     if lang not in ("ru", "en", "zh"):
         lang = "ru"
+    if status not in ("ready", "suspect"):
+        raise ValueError("status")
     token = new_token()
     now = datetime.now(timezone.utc).isoformat()
     with _lock:
@@ -198,7 +201,7 @@ def create_form_lead(pain: str, lang: str, answers: dict, contact: str) -> str:
         try:
             conn.execute(
                 "INSERT INTO leads (token, pain, lang, status, created, contact, form_json) VALUES (?,?,?,?,?,?,?)",
-                (token, pain, lang, "ready", now, contact, json.dumps(clean, ensure_ascii=False)),
+                (token, pain, lang, status, now, contact, json.dumps(clean, ensure_ascii=False)),
             )
             conn.commit()
         finally:

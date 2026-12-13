@@ -534,6 +534,58 @@
       var note = document.getElementById("try-msg");
       var done = document.getElementById("try-done");
       var tg = document.getElementById("try-tg");
+      // anti-spam: a signed stamp issued when the page opens
+      var guard = { stamp: "", captcha: "", loading: null };
+      function loadGuard() {
+        guard.loading = fetch("/api/form/stamp", { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            guard.stamp = (d && d.stamp) || "";
+            guard.captcha = (d && d.captcha) || "";
+            if (guard.captcha) loadCaptcha();
+          })
+          .catch(function () {});
+        return guard.loading;
+      }
+      var captchaLoading = false;
+      function loadCaptcha() {
+        if (captchaLoading || window.smartCaptcha) return;
+        captchaLoading = true;
+        var sc = document.createElement("script");
+        sc.src = "https://smartcaptcha.yandexcloud.net/captcha.js?render=onload&onload=tryCaptchaReady";
+        sc.defer = true;
+        document.head.appendChild(sc);
+      }
+      var captchaId = null;
+      var captchaWait = null;
+      window.tryCaptchaReady = function () {
+        try {
+          var box = document.createElement("div");
+          form.appendChild(box);
+          captchaId = window.smartCaptcha.render(box, {
+            sitekey: guard.captcha,
+            invisible: true,
+            hideShield: true,
+            callback: function (token) {
+              if (captchaWait) { var f = captchaWait; captchaWait = null; f(token || ""); }
+            }
+          });
+        } catch (e) { captchaId = null; }
+      };
+      function captchaToken() {
+        // resolves "" when captcha is off or unavailable, so the server decides
+        if (!guard.captcha || captchaId == null || !window.smartCaptcha) return Promise.resolve("");
+        return new Promise(function (resolve) {
+          var t = setTimeout(function () { captchaWait = null; resolve(""); }, 8000);
+          captchaWait = function (token) { clearTimeout(t); resolve(token); };
+          try { window.smartCaptcha.execute(captchaId); } catch (e) { clearTimeout(t); captchaWait = null; resolve(""); }
+        });
+      }
+      if (form) {
+        // on load: the 3 s minimum counts from opening the page, not from the first touch
+        if (document.readyState === "complete") setTimeout(loadGuard, 300);
+        else window.addEventListener("load", function () { setTimeout(loadGuard, 300); });
+      }
       function say(key) {
         if (!note) return;
         note.textContent = key ? packText(key) : "";
@@ -616,11 +668,14 @@
             send.disabled = true;
             send.setAttribute("aria-busy", "true");
           }
-          fetch("/api/lead", {
+          (guard.loading || loadGuard()).then(captchaToken).then(function (token) {
+          data.stamp = guard.stamp;
+          if (token) data.captcha = token;
+          return fetch("/api/lead", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
-          }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d, status: r.status }; }); })
             .then(function (x) {
               if (x.ok && x.d && x.d.ok) {
                 form.reset();
@@ -631,16 +686,19 @@
                   done.focus();
                 }
               } else {
-                say("tryApiErr");
+                var err = x.d && x.d.error;
+                say(x.status === 429 ? "tryRate" : err === "short" ? "tryShort" : err === "captcha" ? "tryCaptcha" : "tryApiErr");
+                loadGuard();
               }
-            }).catch(function () {
+            });
+          }).catch(function () {
               say("tryApiErr");
-            }).finally(function () {
+          }).finally(function () {
               if (send) {
                 send.disabled = false;
                 send.removeAttribute("aria-busy");
               }
-            });
+          });
         });
         if (tg) tg.addEventListener("click", function (e) {
           // with a task typed in, hand it to the bot through a one-time code

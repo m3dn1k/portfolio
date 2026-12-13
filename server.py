@@ -19,6 +19,7 @@ mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 import lead
+import antispam
 
 ROOT = Path(__file__).resolve().parent
 STATS = lead.DATA / "stats.json"
@@ -224,6 +225,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/api/form/stamp":
+            # signed time the page was opened; the form asks for it on load
+            self._json(200, {"stamp": antispam.issue_stamp(),
+                             "captcha": antispam.captcha_keys()[0] if antispam.captcha_enabled() else ""})
+            return
         if path == "/api/stats":
             with _lock:
                 self._json(200, load())
@@ -284,10 +290,12 @@ class Handler(SimpleHTTPRequestHandler):
             if is_bot(self.headers.get("User-Agent")):
                 self._json(403, {"error": "bot"})
                 return
-            if not lead_allowed(self.client_ip()):
+            ip = self.client_ip()
+            # the Telegram-link path keeps the old burst limit; the on-site form has its own 3/hour, 10/day
+            if not _is_form_send(raw) and not lead_allowed(ip):
                 self._json(429, {"error": "slow down"})
                 return
-            code, payload = api_lead(raw)
+            code, payload = api_lead(raw, ip)
             self._json(code, payload)
             return
         if path == "/api/nn":
@@ -326,28 +334,30 @@ class Handler(SimpleHTTPRequestHandler):
         return hops[-1] if hops else self.client_address[0]
 
 
-def api_lead(raw: str) -> tuple[int, dict]:
+FORM_OK = {"ok": True}  # same answer for stored and silently dropped sends
+
+
+def _is_form_send(raw: str) -> bool:
+    try:
+        body = json.loads(raw or "")
+    except json.JSONDecodeError:
+        return False
+    return isinstance(body, dict) and "contact" in body
+
+
+def api_lead(raw: str, ip: str = "") -> tuple[int, dict]:
     try:
         body = json.loads(raw or "") or {}
     except json.JSONDecodeError:
         return 400, {"error": "bad json"}
     if not isinstance(body, dict):
         return 400, {"error": "bad json"}
+    if "contact" in body:
+        return api_form_lead(body, ip)
     if str(body.get("website") or "").strip():
         # honeypot: a hidden field only bots fill; pretend all is fine
         lead.log.info("form honeypot")
         return 200, {"ok": True}
-    if "contact" in body:
-        answers = body.get("answers") if isinstance(body.get("answers"), dict) else {}
-        try:
-            token = lead.create_form_lead(
-                str(body.get("pain") or ""), str(body.get("lang") or "ru"), answers, str(body.get("contact") or "")
-            )
-        except ValueError as exc:
-            lead.log.warning("form 400 bad %s", exc)
-            return 400, {"error": "bad " + str(exc)}
-        lead.log.info("form ready token=%s lang=%s", token, body.get("lang") or "ru")
-        return 200, {"ok": True, "token": token}
     bot = lead.bot_username()
     try:
         token = lead.create_lead(str(body.get("pain") or ""), str(body.get("lang") or "ru"))
@@ -356,6 +366,46 @@ def api_lead(raw: str) -> tuple[int, dict]:
         return 400, {"error": "bad pain"}
     lead.log.info("form token=%s bot=%s lang=%s", token, bot, body.get("lang") or "ru")
     return 200, {"token": token, "bot": bot, "url": lead.bot_link(token)}
+
+
+def api_form_lead(body: dict, ip: str) -> tuple[int, dict]:
+    """On-site form (answers + contact), with anti-spam checks."""
+    if str(body.get("website") or "").strip():
+        lead.log.info("form honeypot ip=%s", ip)
+        return 200, dict(FORM_OK)
+    why = antispam.check_stamp(body.get("stamp"), consume=False)
+    if why != "ok":
+        lead.log.info("form dropped stamp=%s ip=%s", why, ip)
+        return 200, dict(FORM_OK)
+    if not antispam.allow_send(ip):
+        lead.log.info("form 429 ip=%s", ip)
+        return 429, {"error": "rate"}
+    why = antispam.check_stamp(body.get("stamp"))  # one send per stamp
+    if why != "ok":
+        lead.log.info("form dropped stamp=%s ip=%s", why, ip)
+        return 200, dict(FORM_OK)
+    if antispam.captcha_enabled() and not antispam.captcha_ok(str(body.get("captcha") or ""), ip):
+        lead.log.info("form captcha fail ip=%s", ip)
+        return 400, {"error": "captcha"}
+    pain = str(body.get("pain") or "")
+    contact = str(body.get("contact") or "")
+    answers = body.get("answers") if isinstance(body.get("answers"), dict) else {}
+    if pain.strip() and len(pain.strip()) <= lead.PAIN_MAX and antispam.task_too_short(pain):
+        lead.log.info("form 400 short task ip=%s", ip)
+        return 400, {"error": "short"}
+    suspect = antispam.is_suspect(pain, answers, contact)
+    try:
+        token = lead.create_form_lead(
+            pain, str(body.get("lang") or "ru"), answers, contact, "suspect" if suspect else "ready"
+        )
+    except ValueError as exc:
+        lead.log.warning("form 400 bad %s", exc)
+        return 400, {"error": "bad " + str(exc)}
+    if suspect:
+        lead.log.info("form suspect token=%s lang=%s (stored, not sent to the bot)", token, body.get("lang") or "ru")
+    else:
+        lead.log.info("form ready token=%s lang=%s", token, body.get("lang") or "ru")
+    return 200, {"ok": True, "token": token}
 
 
 NN_SYS = """Ты разбираешь лид. Верни JSON с полем analytics.

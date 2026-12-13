@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -17,12 +18,18 @@ sys.path.insert(0, str(ROOT))
 
 import lead
 import server
+import antispam
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
 SECRET = "test-secret-0123456789abcdef"
 
 
+AUTO_STAMP = [True]
+
+
 def req(base, path, data=None, headers=None):
+    if AUTO_STAMP[0] and isinstance(data, dict) and "contact" in data and not data.get("_keep"):
+        data = dict(data, stamp=aged_stamp())
     h = {"User-Agent": UA}
     if data is not None:
         h["Content-Type"] = "application/json"
@@ -37,6 +44,13 @@ def req(base, path, data=None, headers=None):
             return e.code, json.loads(body)
         except json.JSONDecodeError:
             return e.code, {}
+
+
+DAY = 86400
+
+
+def aged_stamp(seconds: int = 10) -> str:
+    return antispam.issue_stamp(time.time() - seconds)
 
 
 def main() -> int:
@@ -133,6 +147,75 @@ def main() -> int:
         assert req(base, "/api/leads/ack", {"ids": "1"}, {"X-Lead-Secret": SECRET})[0] == 400
         # draft code leads never show up in the ready queue
         assert all(r["contact"] for r in left)
+
+        # --- anti-spam ---
+        antispam.clear_limits()
+        good = {"pain": "каждую пятницу руками свожу таблицу", "lang": "ru", "contact": "@good", "answers": {}}
+        n0 = len(lead.ready_leads(100))
+        code, out = req(base, "/api/form/stamp")
+        assert code == 200 and out["stamp"].count(".") == 2 and out["captcha"] == "", out
+        # honeypot: 200, nothing stored
+        assert req(base, "/api/lead", dict(good, website="x"), {"X-Forwarded-For": "10.0.0.1"}) == (200, {"ok": True})
+        # no stamp / forged stamp / fresh stamp (< 3 s) / stale stamp: silent 200, nothing stored
+        AUTO_STAMP[0] = False
+        nos = dict(good, stamp="")
+        forged = dict(good, stamp=str(int(time.time()) - 10) + ".abcd." + "0" * 32)
+        fast = dict(good, stamp=antispam.issue_stamp())
+        stale = dict(good, stamp=aged_stamp(antispam.MAX_AGE + 60))
+        for d in (nos, forged, fast, stale):
+            assert req(base, "/api/lead", d, {"X-Forwarded-For": "10.0.0.2"}) == (200, {"ok": True}), d
+        assert len(lead.ready_leads(100)) == n0
+        # one stamp = one send
+        AUTO_STAMP[0] = True
+        one = aged_stamp()
+        assert req(base, "/api/lead", dict(good, stamp=one, _keep=True), {"X-Forwarded-For": "10.0.0.3"})[0] == 200
+        assert len(lead.ready_leads(100)) == n0 + 1
+        assert req(base, "/api/lead", dict(good, stamp=one, _keep=True), {"X-Forwarded-For": "10.0.0.3"}) == (200, {"ok": True})
+        assert len(lead.ready_leads(100)) == n0 + 1
+        # flood: 3 per hour per IP, the 4th gets 429; another IP is fine
+        for i in range(3):
+            assert req(base, "/api/lead", dict(good, contact="@f%d" % i), {"X-Forwarded-For": "10.0.0.4"})[0] == 200
+        assert req(base, "/api/lead", dict(good), {"X-Forwarded-For": "1.1.1.1, 10.0.0.4"})[0] == 429
+        assert req(base, "/api/lead", dict(good), {"X-Forwarded-For": "10.0.0.5"})[0] == 200
+        # 10 per day: hourly window slides
+        t = time.time()
+        ip = "10.0.0.6"
+        for i in range(10):
+            assert antispam.allow_send(ip, now=t + i * 3600)
+        assert not antispam.allow_send(ip, now=t + 10 * 3600)
+        assert antispam.allow_send(ip, now=t + DAY + 1)
+        # short / meaningless task -> 400
+        assert req(base, "/api/lead", dict(good, pain="??"), {"X-Forwarded-For": "10.0.0.7"}) == (400, {"error": "short"})
+        # "write me in WhatsApp" -> stored as suspect, sender sees ok, bot does not get it
+        n1 = len(lead.ready_leads(100))
+        for i, spam in enumerate(("Могу не ответить, если что пишите в WhatsApp +7 999 123-45-67",
+                                  "свяжитесь со мной через мессенджер")):
+            code, out = req(base, "/api/lead", dict(good, pain=spam, contact="+7999123456%d" % i,
+                                                    answers={"who": "уточню по телефону"}), {"X-Forwarded-For": "10.0.1.%d" % i})
+            assert code == 200 and out.get("ok"), (code, out)
+        assert len(lead.ready_leads(100)) == n1
+        import sqlite3
+        conn = sqlite3.connect(lead.DB)
+        assert conn.execute("SELECT COUNT(*) FROM leads WHERE status = 'suspect'").fetchone()[0] == 2
+        conn.close()
+        # a real task that mentions WhatsApp still goes to the bot
+        assert req(base, "/api/lead", dict(good, pain="Нужен бот, который пересылает заявки с сайта в WhatsApp менеджерам"),
+                   {"X-Forwarded-For": "10.0.0.8"})[0] == 200
+        assert len(lead.ready_leads(100)) == n1 + 1
+        # captcha off without keys; with keys a missing token is rejected
+        assert not antispam.captcha_enabled()
+        os.environ["SMARTCAPTCHA_CLIENT_KEY"] = "client"
+        os.environ["SMARTCAPTCHA_SERVER_KEY"] = "server"
+        try:
+            assert req(base, "/api/form/stamp")[1]["captcha"] == "client"
+            assert req(base, "/api/lead", dict(good), {"X-Forwarded-For": "10.0.0.9"}) == (400, {"error": "captcha"})
+            real = antispam.captcha_ok
+            antispam.captcha_ok = lambda token, ip: token == "valid"
+            assert req(base, "/api/lead", dict(good, captcha="valid"), {"X-Forwarded-For": "10.0.0.10"})[0] == 200
+            antispam.captcha_ok = real
+        finally:
+            os.environ.pop("SMARTCAPTCHA_CLIENT_KEY")
+            os.environ.pop("SMARTCAPTCHA_SERVER_KEY")
     finally:
         httpd.shutdown()
         server._lead_hits.clear()
