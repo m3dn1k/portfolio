@@ -70,9 +70,11 @@ def main() -> int:
     assert "case-dots" not in html
     assert 'data-shots>' not in html and "data-shots=" not in html
     assert "case1alt3" not in js
-    assert "Разработал диагностический модуль" in js
+    assert "Сделал диагностический модуль" in js
+    assert "Разработал диагностический модуль" not in js
     assert "desktop и portable" in js
-    assert "на подпись с клиентом" in html and "на подпись с клиентом" in js
+    assert "который подписывает клиент" in html and "который подписывает клиент" in js
+    assert "на подпись с клиентом" not in html and "на подпись с клиентом" not in js
     assert "case1p1" not in js and "case1p5" not in js
     assert "case-points" not in html and "case-points" not in css
     assert "case-shot-photo" in html
@@ -142,7 +144,9 @@ def main() -> int:
     assert "\\nКроме меня.\\n" not in js
 
     hrefs = re.findall(r'class="pill[^"]*" href="([^"]+)"', html)
-    assert hrefs == ["tg://resolve?domain=m3dn1kkk", "https://github.com/m3dn1k"], hrefs
+    assert hrefs == ["tg://resolve?domain=m3dn1kkk", "/resume.pdf", "https://github.com/m3dn1k"], hrefs
+    assert 'href="/resume.pdf" target="_blank" rel="noopener"' in html
+    assert (root / "resume.pdf").is_file() and (root / "resume.pdf").read_bytes().startswith(b"%PDF-")
     # the only t.me link is the lead bot; never the personal account, never a prefilled ?text=
     assert re.findall(r"https://t\.me/[^\"?]+", html) == ["https://t.me/TheMrSteam", "https://t.me/m3dn1k_trrg_bot"], re.findall(r"https://t\.me/[^\"?]+", html)
     assert "t.me/m3dn1kkk" not in html and "?text=" not in html
@@ -187,7 +191,7 @@ def main() -> int:
     assert len(json.loads(qjson)["questions"]) == 3
     assert "/api/nn" in (root / "server.py").read_text(encoding="utf-8")
     assert "object-fit: cover" in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
-    assert 'href="styles.css?v=129"' in html
+    assert 'href="styles.css?v=131"' in html
     assert "100svh" in css and "100dvh" in css
     assert "--nav-h: 60px" in css
     assert ".hero-avatar img" in css and "max-height: 200px" in css.split("mobile first-screen hero", 1)[1]
@@ -196,14 +200,15 @@ def main() -> int:
     # CJK system fonts are allowed only as a fallback for the zh pack
     assert "PingFang" not in css.split('[data-lang="zh"] {', 1)[0]
     assert "fact-scribble-stars" not in html and "fact-scribble-stars" not in css
-    assert "i18n.js?v=78" in html
+    assert "i18n.js?v=79" in html
     assert "tryApiErr" in js
     assert 'say("tryApiErr")' in html
     assert "base = pain.value" in html
     assert 'send.setAttribute("aria-busy", "true")' in html
     assert "document.hidden) clearInterval(timer)" not in html
-    assert 'fact1b: "2025"' in js
-    assert "2024" not in js and ">2024<" not in html
+    assert 'fact1b: "2024"' in js
+    assert 'fact1b: "2025"' not in js
+    assert ">2025<" not in html
     assert "case-shot-ui" not in html
     assert "border-radius: inherit" not in css.split(".case-shots img {", 1)[1].split("}", 1)[0]
     from PIL import Image
@@ -248,7 +253,8 @@ def main() -> int:
     assert "meSlotT" not in js
     assert "me3t" in js
     assert "Тайм-менеджмент" in html
-    assert "приоритизировать" in js
+    assert "приоритизировать" not in js
+    assert "не хватаюсь за всё сразу" in js
     assert "приоретезировать" not in html and "приоретезировать" not in js
     assert "me2t" in js
     assert "Работа в команде" in html

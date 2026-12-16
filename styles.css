@@ -245,6 +245,19 @@ a {
   color: var(--ink);
 }
 
+.pill-resume {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(26 33 41 / 0.18);
+}
+
+.pill-resume:hover {
+  filter: none;
+  color: var(--ink);
+  background: rgb(26 33 41 / 0.04);
+}
+
 .pill:hover {
   filter: brightness(1.08);
 }
@@ -603,6 +616,47 @@ a {
   opacity: 1;
 }
 
+.hero-avatar {
+  overflow: visible;
+}
+
+.wink-hint {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: #000;
+  font-size: 0.84rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  left: 82%;
+  top: 54%;
+  transform: translateY(-50%);
+}
+
+.wink-hint-arrow {
+  display: block;
+  width: 64px;
+  height: 28px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+html.wink-hint-seen .wink-hint {
+  display: none;
+}
+
+.hero-avatar.is-hint-out .wink-hint {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .try {
   padding: var(--s-7) 0 var(--s-2);
   display: grid;
@@ -624,6 +678,15 @@ a {
   margin: 0 0 var(--s-5);
   color: var(--muted);
   width: min(62ch, 100%);
+}
+
+.try-scope {
+  margin: 0 0 var(--s-4);
+  max-width: 46rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
 }
 
 .try form {
@@ -1552,6 +1615,10 @@ a {
     transition: opacity 0.12s ease;
   }
 
+  .wink-hint {
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+
   .case-shots img {
     transition: opacity 0.45s ease;
   }
@@ -1848,7 +1915,11 @@ a {
 }
 
 .try h2 {
-  margin: 0 0 var(--s-3);
+  margin: 0 0 var(--s-2);
+}
+
+.try-scope {
+  margin-bottom: var(--s-4);
 }
 
 .try-lead {
@@ -2258,6 +2329,26 @@ a {
   }
 }
 
+/* Tablet: the avatar column is too narrow for a caption beside it. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .wink-hint {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.75rem;
+  }
+
+  .wink-hint-arrow {
+    width: 44px;
+    height: 20px;
+    transform: rotate(-90deg);
+  }
+}
+
 /* Tablet: 44px tap targets, without changing desktop ≥1024. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .langs button {
@@ -2298,6 +2389,34 @@ a {
 
   .try-field.is-no-speech textarea {
     padding-right: 60px;
+  }
+}
+
+/* Narrow desktop: three header buttons stay on one line. */
+@media (min-width: 768px) and (max-width: 879px) {
+  .nav-end {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .langs {
+    gap: 0;
+  }
+
+  .langs button {
+    min-width: 32px;
+    padding: 0 2px;
+  }
+
+  .nav-menu > .pills {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .nav-menu > .pills .pill {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 0.74rem;
   }
 }
 
@@ -2509,6 +2628,21 @@ a {
     max-width: 200px;
     max-height: 200px;
     margin: auto;
+  }
+
+  .wink-hint {
+    left: 50%;
+    top: min(calc(50% + 108px), calc(100% - 52px));
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.8rem;
+  }
+
+  .wink-hint-arrow {
+    width: 48px;
+    height: 22px;
+    transform: rotate(-90deg);
   }
 }
 
