@@ -575,11 +575,7 @@ a {
   align-self: start;
   justify-self: start;
   position: relative;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  align-items: end;
-  row-gap: 8px;
+  display: block;
   width: min(8.5rem, 42vw);
   aspect-ratio: 1 / 1;
   border: 0;
@@ -590,12 +586,9 @@ a {
 }
 
 .hero-avatar-frame {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
 }
 
 .hero-avatar picture,
@@ -634,26 +627,31 @@ a {
 }
 
 .wink-hint {
-  position: static;
+  position: absolute;
   z-index: 2;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  justify-self: center;
-  max-width: 100%;
+  gap: 4px;
   margin: 0;
-  padding: 3px 11px 4px;
-  border-radius: var(--pill);
-  background: #eef2f6;
-  box-shadow: inset 0 0 0 1px rgb(26 33 41 / 0.14);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  color: #000;
+  font-size: 0.84rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+  left: 82%;
+  top: 54%;
+  transform: translateY(-50%);
+}
+
+.wink-hint-arrow {
+  display: block;
+  width: 64px;
+  height: 28px;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
 html.wink-hint-seen .wink-hint {
@@ -663,10 +661,6 @@ html.wink-hint-seen .wink-hint {
 .hero-avatar.is-hint-out .wink-hint {
   opacity: 0;
   visibility: hidden;
-}
-
-[data-lang="zh"] .wink-hint {
-  letter-spacing: 0;
 }
 
 .try {
@@ -1628,7 +1622,7 @@ html.wink-hint-seen .wink-hint {
   }
 
   .wink-hint {
-    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
   }
 
   .case-shots img {
@@ -2049,7 +2043,7 @@ html.wink-hint-seen .wink-hint {
     grid-area: avatar;
     justify-self: center;
     align-self: start;
-    display: grid;
+    display: block;
     width: min(100%, 32vh, 300px);
     aspect-ratio: 1 / 1;
     margin: 0;
@@ -2341,6 +2335,26 @@ html.wink-hint-seen .wink-hint {
   }
 }
 
+/* Tablet: the avatar column is too narrow for a caption beside it. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .wink-hint {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.75rem;
+  }
+
+  .wink-hint-arrow {
+    width: 44px;
+    height: 20px;
+    transform: rotate(-90deg);
+  }
+}
+
 /* Tablet: 44px tap targets, without changing desktop ≥1024. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .langs button {
@@ -2607,11 +2621,6 @@ html.wink-hint-seen .wink-hint {
 
   .hero-avatar {
     order: -1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
     flex: 1 1 0;
     width: 100%;
     max-width: none;
@@ -2623,24 +2632,53 @@ html.wink-hint-seen .wink-hint {
   }
 
   .hero-avatar-frame {
-    width: min(200px, 100cqw, calc(100cqh - 36px));
+    position: absolute;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(200px, 100cqw, 100cqh);
     height: auto;
     max-height: 200px;
     aspect-ratio: 1;
-    flex: 0 0 auto;
-    align-self: center;
+    transform: translate(-50%, -50%);
   }
 
   .hero-avatar img {
-    width: 100%;
-    height: 100%;
     max-width: none;
     max-height: none;
     margin: 0;
   }
 
+  /* Same arrow as desktop, parked in the empty margin beside the cheek. */
   .wink-hint {
-    font-size: 0.8rem;
+    left: 70%;
+    top: 46%;
+    right: auto;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: row;
+    gap: 2px;
+    font-size: 0.76rem;
+    letter-spacing: -0.03em;
+  }
+
+  .wink-hint-arrow {
+    width: 52px;
+    height: 22px;
+    transform: none;
+  }
+}
+
+/* 320px: the English label is the long one, keep it on screen. */
+@media (max-width: 359px) {
+  .wink-hint {
+    gap: 1px;
+    font-size: 0.68rem;
+  }
+
+  .wink-hint-arrow {
+    width: 42px;
+    height: 18px;
   }
 }
 
