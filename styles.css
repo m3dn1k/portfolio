@@ -585,6 +585,12 @@ a {
   font: inherit;
 }
 
+.hero-avatar-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
 .hero-avatar picture,
 .case-shots picture {
   position: absolute;
@@ -1616,7 +1622,7 @@ html.wink-hint-seen .wink-hint {
   }
 
   .wink-hint {
-    transition: opacity 0.45s ease, visibility 0.45s ease;
+    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
   }
 
   .case-shots img {
@@ -2622,27 +2628,57 @@ html.wink-hint-seen .wink-hint {
     aspect-ratio: auto;
     align-self: stretch;
     justify-self: stretch;
+    container-type: size;
+  }
+
+  .hero-avatar-frame {
+    position: absolute;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(200px, 100cqw, 100cqh);
+    height: auto;
+    max-height: 200px;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
   }
 
   .hero-avatar img {
-    max-width: 200px;
-    max-height: 200px;
-    margin: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
   }
 
+  /* Same arrow as desktop, parked in the empty margin beside the cheek. */
   .wink-hint {
-    left: 50%;
-    top: min(calc(50% + 108px), calc(100% - 52px));
-    transform: translateX(-50%);
-    flex-direction: column;
-    gap: 0;
-    font-size: 0.8rem;
+    left: 70%;
+    top: 46%;
+    right: auto;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: row;
+    gap: 2px;
+    font-size: 0.76rem;
+    letter-spacing: -0.03em;
   }
 
   .wink-hint-arrow {
-    width: 48px;
+    width: 52px;
     height: 22px;
-    transform: rotate(-90deg);
+    transform: none;
+  }
+}
+
+/* 320px: the English label is the long one, keep it on screen. */
+@media (max-width: 359px) {
+  .wink-hint {
+    gap: 1px;
+    font-size: 0.68rem;
+  }
+
+  .wink-hint-arrow {
+    width: 42px;
+    height: 18px;
   }
 }
 
