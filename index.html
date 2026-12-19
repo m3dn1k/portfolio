@@ -27,7 +27,7 @@
   <meta name="twitter:description" content="Разбираю ручные процессы в бизнесе и собираю автоматизацию на том, что у вас уже есть: Telegram-боты, скрипты, локальные LLM. Илья Медников, Санкт-Петербург." />
   <meta name="twitter:image" content="https://m3dn1k.tech/img/og-ru.jpg" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://m3dn1k.tech/#website", "url": "https://m3dn1k.tech/", "name": "m3dn1k.tech", "inLanguage": ["ru", "en", "zh-CN"], "publisher": {"@id": "https://m3dn1k.tech/#person"}}, {"@type": "Person", "@id": "https://m3dn1k.tech/#person", "name": "Илья Медников", "alternateName": "Ilya Mednikov", "url": "https://m3dn1k.tech/", "image": "https://m3dn1k.tech/img/avatar.png", "description": "Избавляю бизнес от рутины.", "address": {"@type": "PostalAddress", "addressLocality": "Санкт-Петербург", "addressCountry": "RU"}, "knowsAbout": ["Python", "PowerShell", "SQL", "REST", "Git", "Telegram", "LLM"], "sameAs": ["https://github.com/m3dn1k"]}, {"@type": "ProfessionalService", "@id": "https://m3dn1k.tech/#service", "name": "Илья Медников: автоматизация операционки", "url": "https://m3dn1k.tech/", "image": "https://m3dn1k.tech/img/og-ru.jpg", "description": "Разбираю ручные процессы в бизнесе и собираю автоматизацию на том, что у вас уже есть: Telegram-боты, скрипты, локальные LLM. Илья Медников, Санкт-Петербург.", "founder": {"@id": "https://m3dn1k.tech/#person"}, "address": {"@type": "PostalAddress", "addressLocality": "Санкт-Петербург", "addressCountry": "RU"}, "knowsAbout": ["Telegram-боты", "Скрипты", "Локальные LLM"], "sameAs": ["https://github.com/m3dn1k"]}]}</script>
-  <link rel="stylesheet" href="styles.css?v=131" />
+  <link rel="stylesheet" href="styles.css?v=132" />
   <script>
     try {
       var q = new URLSearchParams(location.search).get("lang");
@@ -100,22 +100,17 @@
           </div>
         </div>
         <button type="button" class="hero-avatar" data-i18n-aria="avatarWink" aria-label="Портрет. Нажми, подмигну">
-          <picture>
-            <source type="image/webp" srcset="img/avatar.webp" />
-            <img class="hero-avatar-idle" src="img/avatar.png" width="1024" height="1024" alt="" fetchpriority="high" decoding="async" />
-          </picture>
-          <picture>
-            <source type="image/webp" srcset="img/avatar-wink.webp" />
-            <img class="hero-avatar-wink" src="img/avatar-wink.png?v=3" width="1024" height="1024" alt="" decoding="async" />
-          </picture>
-          <span class="wink-hint" aria-hidden="true">
-            <svg class="wink-hint-arrow" viewBox="0 0 92 40" width="72" height="32" fill="none" focusable="false">
-              <path d="M84 14c-18 1-38 6-58 15" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
-              <path d="M28 21c2-7 6-10 13-9" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
-              <path d="M27 29c8 0 13 3 18 8" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
-            </svg>
-            <span data-i18n="winkHint">жми</span>
+          <span class="hero-avatar-frame">
+            <picture>
+              <source type="image/webp" srcset="img/avatar.webp" />
+              <img class="hero-avatar-idle" src="img/avatar.png" width="1024" height="1024" alt="" fetchpriority="high" decoding="async" />
+            </picture>
+            <picture>
+              <source type="image/webp" srcset="img/avatar-wink.webp" />
+              <img class="hero-avatar-wink" src="img/avatar-wink.png?v=3" width="1024" height="1024" alt="" decoding="async" />
+            </picture>
           </span>
+          <span class="wink-hint" aria-hidden="true"><span data-i18n="winkHint">жми</span></span>
         </button>
       </div>
       <div class="hero-side">
@@ -529,6 +524,8 @@
       if (el) {
         var t;
         el.addEventListener("click", function () {
+          // The caption stays up until this button is actually activated.
+          // The timeout below only restores the idle face; it does not hide the hint.
           if (!el.classList.contains("is-hint-out")) {
             el.classList.add("is-hint-out");
             try { localStorage.setItem("winkHint", "1"); } catch (err) {}
