@@ -1160,6 +1160,11 @@ html.wink-hint-seen .wink-hint {
     opacity: 1;
     transform: none;
   }
+
+  html.js-reveal [data-reveal] {
+    -webkit-mask-image: linear-gradient(rgb(0 0 0 / var(--top-fade, 1)), rgb(0 0 0 / var(--top-fade, 1)));
+    mask-image: linear-gradient(rgb(0 0 0 / var(--top-fade, 1)), rgb(0 0 0 / var(--top-fade, 1)));
+  }
 }
 
 :focus-visible {

@@ -27,7 +27,7 @@
   <meta name="twitter:description" content="Разбираю ручные процессы в бизнесе и собираю автоматизацию на том, что у вас уже есть: Telegram-боты, скрипты, локальные LLM. Илья Медников, Санкт-Петербург." />
   <meta name="twitter:image" content="https://m3dn1k.tech/img/og-ru.jpg" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://m3dn1k.tech/#website", "url": "https://m3dn1k.tech/", "name": "m3dn1k.tech", "inLanguage": ["ru", "en", "zh-CN"], "publisher": {"@id": "https://m3dn1k.tech/#person"}}, {"@type": "Person", "@id": "https://m3dn1k.tech/#person", "name": "Илья Медников", "alternateName": "Ilya Mednikov", "url": "https://m3dn1k.tech/", "image": "https://m3dn1k.tech/img/avatar.png", "description": "Избавляю бизнес от рутины.", "address": {"@type": "PostalAddress", "addressLocality": "Санкт-Петербург", "addressCountry": "RU"}, "knowsAbout": ["Python", "PowerShell", "SQL", "REST", "Git", "Telegram", "LLM"], "sameAs": ["https://github.com/m3dn1k"]}, {"@type": "ProfessionalService", "@id": "https://m3dn1k.tech/#service", "name": "Илья Медников: автоматизация операционки", "url": "https://m3dn1k.tech/", "image": "https://m3dn1k.tech/img/og-ru.jpg", "description": "Разбираю ручные процессы в бизнесе и собираю автоматизацию на том, что у вас уже есть: Telegram-боты, скрипты, локальные LLM. Илья Медников, Санкт-Петербург.", "founder": {"@id": "https://m3dn1k.tech/#person"}, "address": {"@type": "PostalAddress", "addressLocality": "Санкт-Петербург", "addressCountry": "RU"}, "knowsAbout": ["Telegram-боты", "Скрипты", "Локальные LLM"], "sameAs": ["https://github.com/m3dn1k"]}]}</script>
-  <link rel="stylesheet" href="styles.css?v=133" />
+  <link rel="stylesheet" href="styles.css?v=134" />
   <script>
     try {
       var q = new URLSearchParams(location.search).get("lang");
@@ -502,11 +502,27 @@
         var pad = Math.max(24, Math.round(vh * 0.06));
         return r.top < vh - pad && r.bottom > 16;
       }
+      var nav = document.querySelector(".nav");
+      // Top edge: a block dissolves while its tail passes under the sticky header,
+      // and reappears the same way when it comes back down. Scroll-linked via a mask,
+      // so the 0.7s opacity transition of the bottom reveal stays untouched.
+      function topFade(el) {
+        var r = el.getBoundingClientRect();
+        var navB = nav ? nav.getBoundingClientRect().bottom : 0;
+        var zone = Math.max(120, Math.min(240, Math.round(viewH() * 0.24)));
+        var t = (r.bottom - navB) / zone;
+        if (t >= 1) return 1;
+        if (t <= 0) return 0;
+        return t * t * (3 - 2 * t);
+      }
       function sync() {
         var end = atEnd();
         var desk = isDesk();
         nodes.forEach(function (el) {
           el.classList.toggle("is-in", end || (desk ? el.__inPad : inPadMobile(el)));
+          var f = end ? 1 : topFade(el);
+          if (f >= 1) el.style.removeProperty("--top-fade");
+          else el.style.setProperty("--top-fade", f.toFixed(3));
         });
       }
       var io = new IntersectionObserver(function (entries) {
